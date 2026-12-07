@@ -7,13 +7,13 @@
   "dependencies": {
     "cordova-plugin-bluetooth-serial": "^0.4.7",
     "cordova-plugin-android-permissions": "^1.1.5",
-    "darryncampbell-cordova-plugin-intent": "^2.2.0"
+    "com-darryncampbell-cordova-plugin-intent": "^2.0.0"
   },
   "cordova": {
     "plugins": {
       "cordova-plugin-bluetooth-serial": {},
       "cordova-plugin-android-permissions": {},
-      "darryncampbell-cordova-plugin-intent": {}
+      "com-darryncampbell-cordova-plugin-intent": {}
     },
     "platforms": [
       "android"
