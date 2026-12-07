@@ -669,4 +669,646 @@
   function switchFormSub(sub) {
     ['pln', 'ppob', 'kasir'].forEach(k => {
       document.getElementById('seg-' + k).classList.toggle('active', k === sub);
-      document.getElementById('sub-' + k).style.display =
+      document.getElementById('sub-' + k).style.display = (k === sub) ? 'block' : 'none';
+    });
+  }
+
+  function closePreviewModal() {
+    document.getElementById('previewModal').classList.remove('open');
+  }
+
+  // --- SHARE INTENT & OCR ---
+  function setupShareIntentListener() {
+    if (!window.plugins || !window.plugins.intentShim) return;
+    window.plugins.intentShim.getIntent(processIncomingIntent, ()=>{});
+    window.plugins.intentShim.onIntent(processIncomingIntent);
+  }
+
+  function processIncomingIntent(intent) {
+    if (!intent) return;
+    let uri = (intent.extras && intent.extras["android.intent.extra.STREAM"]) ||
+              (intent.clipItems && intent.clipItems[0] && intent.clipItems[0].uri) ||
+              intent.data;
+    if (!uri) return;
+
+    openPage('ocr');
+    const st = document.getElementById('ocrStatus');
+    st.style.display = 'block';
+    st.innerText = 'Memuat gambar yang dibagikan...';
+
+    window.resolveLocalFileSystemURL(uri, entry => {
+      entry.file(file => {
+        const reader = new FileReader();
+        reader.onloadend = function() { runOcrOnImage(this.result); };
+        reader.readAsDataURL(file);
+      }, () => runOcrOnImage(uri));
+    }, () => runOcrOnImage(uri));
+  }
+
+  function handleManualImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => runOcrOnImage(ev.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  async function runOcrOnImage(src) {
+    const img = document.getElementById('ocrImgPreview');
+    const st = document.getElementById('ocrStatus');
+    const box = document.getElementById('ocrRawText');
+
+    img.src = src;
+    img.style.display = 'block';
+    st.style.display = 'block';
+    st.innerText = 'Memindai teks dari gambar (OCR)... Mohon tunggu.';
+    box.value = '';
+
+    try {
+      const worker = await Tesseract.createWorker('ind+eng');
+      const ret = await worker.recognize(src);
+      await worker.terminate();
+
+      const lines = ret.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 1);
+      box.value = lines.join('\n');
+      st.innerText = 'Selesai! Tekan "Buat Struk" untuk melihat hasil cetakan.';
+    } catch (err) {
+      st.innerText = 'Gagal membaca gambar: ' + (err.message || err);
+    }
+  }
+
+  // --- SMART PARSER OCR ---
+  function generateSmartOCR() {
+    const raw = document.getElementById('ocrRawText').value.trim();
+    if (!raw) return alert('Belum ada teks hasil scan.');
+
+    const adm = parseInt(document.getElementById('ocr_admin').value || 0, 10);
+    const judul = document.getElementById('ocr_judul').value;
+    const lines = raw.split('\n');
+    const noiseWords = ['kembali', 'bagikan', 'selesai', 'unduh', 'lihat detail', 'bantuan', 'transaksi berhasil', 'pembayaran berhasil', 'berhasil', 'rincian', 'tutup', 'simpan'];
+
+    let blocks = buildHeaderBlocks(judul, 'TRANSAKSI BERHASIL');
+    let detectedNominal = 0;
+    let detectedToken = "";
+
+    const tokenCandidate = raw.replace(/[\s-]/g, '').match(/\d{20}/);
+    if (tokenCandidate) detectedToken = formatToken20(tokenCandidate[0]);
+
+    lines.forEach(line => {
+      const low = line.toLowerCase();
+      if (noiseWords.some(w => low === w)) return;
+
+      const rpMatch = line.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
+      if (rpMatch) {
+        const num = parseInt(rpMatch[1].replace(/[.,]/g, ''), 10);
+        if (num >= 1000 && num <= 50000000 && num > detectedNominal) {
+          detectedNominal = num;
+        }
+      }
+
+      if (line.includes(':')) {
+        const idx = line.indexOf(':');
+        const k = line.slice(0, idx).trim();
+        const v = line.slice(idx + 1).trim();
+        if (k && v && k.length <= 18) {
+          blocks.push({ type: 'kv', k: k, v: v });
+          return;
+        }
+      }
+      blocks.push({ type: 'text', text: line });
+    });
+
+    if (detectedToken) {
+      blocks.push({ type: 'line' });
+      blocks.push({ type: 'center', text: 'STROOM / TOKEN LISTRIK:' });
+      blocks.push({ type: 'big', text: detectedToken });
+    }
+
+    const totalAkhir = detectedNominal > 0 ? (detectedNominal + adm) : 0;
+    if (detectedNominal > 0) {
+      blocks.push({ type: 'line' });
+      blocks.push({ type: 'kv', k: 'Nominal', v: rp(detectedNominal) });
+      if (adm > 0) blocks.push({ type: 'kv', k: 'Biaya Admin', v: rp(adm) });
+      blocks.push({ type: 'line' });
+      blocks.push({ type: 'kv_bold', k: 'TOTAL BAYAR', v: rp(totalAkhir) });
+    }
+
+    blocks = blocks.concat(buildFooterBlocks());
+    renderReceipt(blocks, judul, totalAkhir);
+  }
+
+  function autoFillToForm() {
+    const raw = document.getElementById('ocrRawText').value.trim();
+    if (!raw) return alert('Belum ada teks hasil scan.');
+    const tokenMatch = raw.replace(/[\s-]/g, '').match(/\d{20}/);
+    const idMatch = raw.match(/\b\d{10,16}\b/);
+    const rpMatch = raw.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
+    const nom = rpMatch ? parseInt(rpMatch[1].replace(/[.,]/g, ''), 10) : 50000;
+
+    if (tokenMatch) {
+      document.getElementById('pln_token').value = tokenMatch[0];
+      if (idMatch) document.getElementById('pln_idpel').value = idMatch[0];
+      document.getElementById('pln_nominal').value = nom;
+      openFormTab('pln');
+    } else {
+      if (idMatch) document.getElementById('ppob_id').value = idMatch[0];
+      document.getElementById('ppob_tagihan').value = nom;
+      openFormTab('ppob');
+    }
+  }
+
+  // --- GENERATOR STRUK ---
+  function getWidth() { return parseInt(localStorage.getItem('cfg_lebar') || '32', 10); }
+  function rp(n) { return 'Rp ' + (parseInt(n || 0, 10)).toLocaleString('id-ID'); }
+  function formatToken20(raw) { return raw.replace(/\D/g, '').match(/.{1,4}/g)?.join('-') || raw; }
+
+  function buildHeaderBlocks(title, statusText) {
+    const nama = (localStorage.getItem('cfg_nama') || 'HESA JAYA CELL').toUpperCase();
+    const alamat = localStorage.getItem('cfg_alamat') || '';
+    const now = new Date();
+    const tgl = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+    const ref = 'TRX-' + now.getTime().toString().slice(-8);
+
+    let b = [];
+    if (localStorage.getItem('cfg_logo')) b.push({ type: 'logo' });
+    b.push({ type: 'big', text: nama });
+    if (alamat) b.push({ type: 'center', text: alamat });
+    b.push({ type: 'line' });
+    b.push({ type: 'bold_center', text: title });
+    if (statusText) b.push({ type: 'center', text: '[ ' + statusText + ' ]' });
+    b.push({ type: 'line' });
+    b.push({ type: 'kv', k: 'Waktu', v: tgl });
+    b.push({ type: 'kv', k: 'No. Ref', v: ref });
+    b.push({ type: 'line' });
+    return b;
+  }
+
+  function buildFooterBlocks() {
+    const footer = localStorage.getItem('cfg_footer') || 'Terima kasih atas kunjungan Anda.';
+    return [{ type: 'line' }, { type: 'center', text: footer }];
+  }
+
+  function generatePLN() {
+    const meter = document.getElementById('pln_meter').value.trim();
+    const idpel = document.getElementById('pln_idpel').value.trim();
+    const nama = document.getElementById('pln_nama').value.trim().toUpperCase() || '-';
+    const daya = document.getElementById('pln_daya').value.trim();
+    const kwh = document.getElementById('pln_kwh').value.trim();
+    const nom = parseInt(document.getElementById('pln_nominal').value || 0, 10);
+    const adm = parseInt(document.getElementById('pln_admin').value || 0, 10);
+    const token = formatToken20(document.getElementById('pln_token').value.trim()) || '0000-0000-0000-0000-0000';
+    const total = nom + adm;
+
+    let b = buildHeaderBlocks('STRUK TOKEN LISTRIK PLN', 'BERHASIL');
+    if (meter) b.push({ type: 'kv', k: 'No. Meter', v: meter });
+    if (idpel) b.push({ type: 'kv', k: 'IDPEL', v: idpel });
+    b.push({ type: 'kv', k: 'Nama', v: nama });
+    b.push({ type: 'kv', k: 'Tarif/Daya', v: daya });
+    if (kwh) b.push({ type: 'kv', k: 'Jml kWh', v: kwh });
+    b.push({ type: 'kv', k: 'Nominal', v: rp(nom) });
+    b.push({ type: 'kv', k: 'Biaya Admin', v: rp(adm) });
+    b.push({ type: 'line' });
+    b.push({ type: 'kv_bold', k: 'TOTAL BAYAR', v: rp(total) });
+    b.push({ type: 'line' });
+    b.push({ type: 'center', text: 'STROOM / TOKEN:' });
+    b.push({ type: 'big', text: token });
+    b = b.concat(buildFooterBlocks());
+
+    renderReceipt(b, 'Token PLN - ' + nama, total);
+  }
+
+  function generatePPOB() {
+    const jenis = document.getElementById('ppob_jenis').value;
+    const id = document.getElementById('ppob_id').value.trim() || '-';
+    const periode = document.getElementById('ppob_periode').value.trim().toUpperCase();
+    const nama = document.getElementById('ppob_nama').value.trim().toUpperCase() || '-';
+    const tagihan = parseInt(document.getElementById('ppob_tagihan').value || 0, 10);
+    const adm = parseInt(document.getElementById('ppob_admin').value || 0, 10);
+    const ket = document.getElementById('ppob_ket').value.trim();
+    const total = tagihan + adm;
+
+    let b = buildHeaderBlocks(jenis, 'TRANSAKSI SUKSES');
+    b.push({ type: 'kv', k: 'Tujuan/ID', v: id });
+    b.push({ type: 'kv', k: 'Nama', v: nama });
+    if (periode) b.push({ type: 'kv', k: 'Keterangan', v: periode });
+    if (ket) b.push({ type: 'kv', k: 'SN / Ref', v: ket });
+    b.push({ type: 'kv', k: 'Nominal', v: rp(tagihan) });
+    b.push({ type: 'kv', k: 'Biaya Admin', v: rp(adm) });
+    b.push({ type: 'line' });
+    b.push({ type: 'kv_bold', k: 'TOTAL BAYAR', v: rp(total) });
+    b = b.concat(buildFooterBlocks());
+
+    renderReceipt(b, jenis + ' - ' + nama, total);
+  }
+
+  function addKasirItem(nama = '', qty = 1, harga = '') {
+    const c = document.getElementById('kasir-items');
+    const div = document.createElement('div');
+    div.className = 'kasir-row';
+    div.innerHTML = `
+      <input type="text" placeholder="Item" value="${nama}" class="k-nama" />
+      <input type="number" placeholder="Qty" value="${qty}" class="k-qty" />
+      <input type="number" placeholder="Harga" value="${harga}" class="k-harga" />
+      <button class="btn-sm-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    c.appendChild(div);
+  }
+
+  function generateKasir() {
+    const pembeli = document.getElementById('kasir_pembeli').value.trim();
+    const bayar = parseInt(document.getElementById('kasir_bayar').value || 0, 10);
+    const catatan = document.getElementById('kasir_catatan').value.trim();
+    const rows = document.querySelectorAll('#kasir-items .kasir-row');
+
+    let b = buildHeaderBlocks('NOTA PENJUALAN', catatan || 'LUNAS');
+    if (pembeli) b.push({ type: 'kv', k: 'Pelanggan', v: pembeli });
+
+    let total = 0;
+    rows.forEach(r => {
+      const n = r.querySelector('.k-nama').value.trim();
+      const q = parseInt(r.querySelector('.k-qty').value || 0, 10);
+      const h = parseInt(r.querySelector('.k-harga').value || 0, 10);
+      if (n && q > 0) {
+        const sub = q * h;
+        total += sub;
+        b.push({ type: 'bold', text: n });
+        b.push({ type: 'kv', k: `  ${q} x ${h.toLocaleString('id-ID')}`, v: rp(sub) });
+      }
+    });
+
+    b.push({ type: 'line' });
+    b.push({ type: 'kv_bold', k: 'TOTAL', v: rp(total) });
+    if (bayar > 0) {
+      b.push({ type: 'kv', k: 'Tunai', v: rp(bayar) });
+      b.push({ type: 'kv', k: 'Kembali', v: rp(Math.max(0, bayar - total)) });
+    }
+    b = b.concat(buildFooterBlocks());
+
+    renderReceipt(b, 'Nota Kasir - ' + rp(total), total);
+  }
+
+  // --- RENDER KERTAS STRUK DALAM MODAL ---
+  function formatKVPlain(k, v, w) {
+    const sp = w - k.length - v.length;
+    if (sp >= 1) return k + ' '.repeat(sp) + v;
+    return k + '\n' + ' '.repeat(Math.max(0, w - v.length)) + v;
+  }
+
+  function renderReceipt(blocks, summaryTitle, amount = 0, skipSave = false) {
+    currentBlocks = blocks;
+    const w = getWidth();
+    const visualEl = document.getElementById('receiptVisual');
+    visualEl.innerHTML = '';
+    let plainLines = [];
+
+    blocks.forEach(blk => {
+      if (blk.type === 'logo') {
+        const logoData = localStorage.getItem('cfg_logo');
+        if (logoData) {
+          const img = document.createElement('img');
+          img.src = logoData;
+          img.className = 'r-logo';
+          visualEl.appendChild(img);
+        }
+      } else if (blk.type === 'line') {
+        const dash = '-'.repeat(w);
+        visualEl.appendChild(document.createTextNode(dash + '\n'));
+        plainLines.push(dash);
+      } else if (blk.type === 'big') {
+        const span = document.createElement('span');
+        span.className = 'r-center r-big';
+        span.innerText = blk.text;
+        visualEl.appendChild(span);
+        plainLines.push(blk.text);
+      } else if (blk.type === 'bold_center') {
+        const span = document.createElement('span');
+        span.className = 'r-center r-bold';
+        span.innerText = blk.text;
+        visualEl.appendChild(span);
+        plainLines.push(blk.text);
+      } else if (blk.type === 'center') {
+        const span = document.createElement('span');
+        span.className = 'r-center';
+        span.innerText = blk.text;
+        visualEl.appendChild(span);
+        plainLines.push(blk.text);
+      } else if (blk.type === 'bold') {
+        const span = document.createElement('span');
+        span.className = 'r-bold';
+        span.innerText = blk.text + '\n';
+        visualEl.appendChild(span);
+        plainLines.push(blk.text);
+      } else if (blk.type === 'kv' || blk.type === 'kv_bold') {
+        const lineStr = formatKVPlain(blk.k, blk.v, w);
+        if (blk.type === 'kv_bold') {
+          const span = document.createElement('span');
+          span.className = 'r-bold';
+          span.innerText = lineStr + '\n';
+          visualEl.appendChild(span);
+        } else {
+          visualEl.appendChild(document.createTextNode(lineStr + '\n'));
+        }
+        plainLines.push(lineStr);
+      } else {
+        visualEl.appendChild(document.createTextNode(blk.text + '\n'));
+        plainLines.push(blk.text);
+      }
+    });
+
+    currentPlainText = plainLines.join('\n');
+    document.getElementById('previewModal').classList.add('open');
+
+    if (!skipSave && summaryTitle) {
+      saveToHistory(summaryTitle, blocks, amount);
+      renderHistory();
+      updateDashboardStats();
+    }
+  }
+
+  // --- RIWAYAT & STATISTIK BERANDA ---
+  function saveToHistory(title, blocks, amount) {
+    let list = JSON.parse(localStorage.getItem('trx_history') || '[]');
+    const todayKey = new Date().toLocaleDateString('id-ID');
+    list.unshift({
+      id: Date.now(),
+      title: title,
+      amount: amount || 0,
+      dateKey: todayKey,
+      time: new Date().toLocaleString('id-ID'),
+      blocks: blocks
+    });
+    if (list.length > 40) list = list.slice(0, 40);
+    localStorage.setItem('trx_history', JSON.stringify(list));
+  }
+
+  function updateDashboardStats() {
+    const list = JSON.parse(localStorage.getItem('trx_history') || '[]');
+    const todayKey = new Date().toLocaleDateString('id-ID');
+    const todayItems = list.filter(item => item.dateKey === todayKey);
+    const sumOmzet = todayItems.reduce((acc, cur) => acc + (cur.amount || 0), 0);
+
+    document.getElementById('statOmzet').innerText = rp(sumOmzet);
+    document.getElementById('statCount').innerText = todayItems.length + ' Struk';
+  }
+
+  function renderHistory() {
+    const list = JSON.parse(localStorage.getItem('trx_history') || '[]');
+    const fullBox = document.getElementById('historyList');
+    const homeBox = document.getElementById('homeRecentList');
+
+    if (list.length === 0) {
+      const emptyHtml = '<div class="card" style="text-align:center; color:var(--text-secondary); font-size:12px;">Belum ada riwayat struk tercetak.</div>';
+      fullBox.innerHTML = emptyHtml;
+      homeBox.innerHTML = emptyHtml;
+      return;
+    }
+
+    const buildTile = (item, idx) => `
+      <div class="list-tile">
+        <div class="tile-left">
+          <div class="tile-badge">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          </div>
+          <div>
+            <span class="tile-title">${item.title}</span>
+            <span class="tile-sub">${item.time}</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:auto; padding:8px 13px; font-size:12px;" onclick="reopenHistory(${idx})">Cetak</button>
+      </div>
+    `;
+
+    fullBox.innerHTML = list.map((item, i) => buildTile(item, i)).join('');
+    homeBox.innerHTML = list.slice(0, 4).map((item, i) => buildTile(item, i)).join('');
+  }
+
+  function reopenHistory(idx) {
+    const list = JSON.parse(localStorage.getItem('trx_history') || '[]');
+    if (list[idx]) renderReceipt(list[idx].blocks, null, 0, true);
+  }
+
+  function clearHistory() {
+    if (confirm('Hapus seluruh riwayat transaksi?')) {
+      localStorage.removeItem('trx_history');
+      renderHistory();
+      updateDashboardStats();
+    }
+  }
+
+  // --- PENGATURAN & LOGO ---
+  function handleLogoUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.getElementById('logoCanvas');
+        const targetW = 240;
+        const targetH = Math.round(img.height * (targetW / img.width));
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        localStorage.setItem('cfg_logo', canvas.toDataURL('image/png'));
+        loadSettings();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeLogo() {
+    localStorage.removeItem('cfg_logo');
+    loadSettings();
+  }
+
+  function loadSettings() {
+    document.getElementById('cfg_nama').value = localStorage.getItem('cfg_nama') || 'HESA JAYA CELL';
+    document.getElementById('cfg_alamat').value = localStorage.getItem('cfg_alamat') || 'Melayani Pulsa, Token PLN, Transfer & PPOB';
+    document.getElementById('cfg_footer').value = localStorage.getItem('cfg_footer') || 'Terima kasih telah bertransaksi.\nSimpan struk ini sebagai bukti sah.';
+    document.getElementById('cfg_lebar').value = localStorage.getItem('cfg_lebar') || '32';
+    document.getElementById('headerTitle').innerText = document.getElementById('cfg_nama').value;
+
+    const logo = localStorage.getItem('cfg_logo');
+    const prev = document.getElementById('settingLogoPreview');
+    const btnDel = document.getElementById('btnRemoveLogo');
+    if (logo) {
+      prev.src = logo;
+      prev.style.display = 'block';
+      btnDel.style.display = 'inline-block';
+    } else {
+      prev.style.display = 'none';
+      btnDel.style.display = 'none';
+    }
+  }
+
+  function saveSettings() {
+    localStorage.setItem('cfg_nama', document.getElementById('cfg_nama').value.trim());
+    localStorage.setItem('cfg_alamat', document.getElementById('cfg_alamat').value.trim());
+    localStorage.setItem('cfg_footer', document.getElementById('cfg_footer').value.trim());
+    localStorage.setItem('cfg_lebar', document.getElementById('cfg_lebar').value);
+    loadSettings();
+    alert('Pengaturan konter berhasil disimpan!');
+  }
+
+  function shareWhatsApp() {
+    if (!currentPlainText) return;
+    const encoded = encodeURIComponent("```\n" + currentPlainText + "\n```");
+    window.open("https://wa.me/?text=" + encoded, "_system");
+  }
+
+  // --- BLUETOOTH & ESC/POS ---
+  function scanPairedPrinters() {
+    const listDiv = document.getElementById('printerList');
+    if (!window.bluetoothSerial) {
+      listDiv.innerHTML = '<small style="color:var(--danger);">Bluetooth hanya aktif saat dijalankan sebagai APK di HP.</small>';
+      return;
+    }
+    listDiv.innerHTML = '<small>Memuat daftar printer...</small>';
+    bluetoothSerial.list(devices => {
+      if (!devices || devices.length === 0) {
+        listDiv.innerHTML = '<small>Tidak ada printer terpasang. Pairing dulu printer di Bluetooth HP.</small>';
+        return;
+      }
+      listDiv.innerHTML = '';
+      devices.forEach(dev => {
+        const mac = dev.address || dev.id;
+        const name = dev.name || 'Printer Thermal';
+        const div = document.createElement('div');
+        div.className = 'list-tile';
+        div.innerHTML = `
+          <div><span class="tile-title">${name}</span><span class="tile-sub">${mac}</span></div>
+          <button class="btn btn-primary" style="width:auto; padding:8px 13px; font-size:12px;" onclick="connectPrinter('${mac}', '${name.replace(/'/g, "")}', false)">Hubungkan</button>
+        `;
+        listDiv.appendChild(div);
+      });
+    }, err => {
+      listDiv.innerHTML = '<small style="color:var(--danger);">Error: ' + err + '</small>';
+    });
+  }
+
+  function connectPrinter(mac, name, silent) {
+    if (!window.bluetoothSerial) return;
+    const pill = document.getElementById('btStatus');
+    const lbl = document.getElementById('btLabel');
+    lbl.innerText = 'Menghubungkan...';
+    bluetoothSerial.connect(mac, () => {
+      connectedMac = mac;
+      connectedName = name;
+      localStorage.setItem('bt_mac', mac);
+      localStorage.setItem('bt_name', name);
+      lbl.innerText = name;
+      pill.classList.add('connected');
+      if (!silent) alert('Terhubung ke ' + name);
+    }, () => {
+      lbl.innerText = 'Printer Offline';
+      pill.classList.remove('connected');
+      if (!silent) alert('Gagal terhubung. Pastikan printer menyala.');
+    });
+  }
+
+  function printThermalEscPos() {
+    if (!currentBlocks || currentBlocks.length === 0) return;
+    if (!window.bluetoothSerial) return alert('Fitur cetak hanya aktif di aplikasi Android.');
+
+    bluetoothSerial.isConnected(() => sendEscPosFormatted(), () => {
+      if (connectedMac) {
+        bluetoothSerial.connect(connectedMac, sendEscPosFormatted, () => {
+          closePreviewModal();
+          alert('Printer belum terhubung. Pilih printer di Pengaturan.');
+          openPage('setting');
+        });
+      } else {
+        closePreviewModal();
+        alert('Pilih printer Bluetooth terlebih dahulu di Pengaturan.');
+        openPage('setting');
+      }
+    });
+  }
+
+  function sendEscPosFormatted() {
+    const w = getWidth();
+    const INIT = '\x1B\x40';
+    const ALIGN_LEFT = '\x1B\x61\x00';
+    const ALIGN_CENTER = '\x1B\x61\x01';
+    const BOLD_ON = '\x1B\x45\x01';
+    const BOLD_OFF = '\x1B\x45\x00';
+    const SIZE_NORMAL = '\x1D\x21\x00';
+    const SIZE_TALL_BOLD = '\x1D\x21\x01';
+
+    let esc = INIT;
+    currentBlocks.forEach(blk => {
+      if (blk.type === 'line') {
+        esc += ALIGN_LEFT + SIZE_NORMAL + BOLD_OFF + '-'.repeat(w) + '\n';
+      } else if (blk.type === 'big') {
+        esc += ALIGN_CENTER + BOLD_ON + SIZE_TALL_BOLD + blk.text + '\n' + SIZE_NORMAL + BOLD_OFF;
+      } else if (blk.type === 'bold_center') {
+        esc += ALIGN_CENTER + BOLD_ON + SIZE_NORMAL + blk.text + '\n' + BOLD_OFF;
+      } else if (blk.type === 'center') {
+        esc += ALIGN_CENTER + SIZE_NORMAL + BOLD_OFF + blk.text + '\n';
+      } else if (blk.type === 'bold') {
+        esc += ALIGN_LEFT + BOLD_ON + blk.text + '\n' + BOLD_OFF;
+      } else if (blk.type === 'kv_bold') {
+        esc += ALIGN_LEFT + BOLD_ON + formatKVPlain(blk.k, blk.v, w) + '\n' + BOLD_OFF;
+      } else if (blk.type === 'kv') {
+        esc += ALIGN_LEFT + BOLD_OFF + formatKVPlain(blk.k, blk.v, w) + '\n';
+      } else if (blk.type === 'text') {
+        esc += ALIGN_LEFT + BOLD_OFF + blk.text + '\n';
+      }
+    });
+    esc += '\n\n\n';
+
+    const logoData = localStorage.getItem('cfg_logo');
+    if (logoData) {
+      buildEscPosLogoBytes(logoData, logoBytes => {
+        bluetoothSerial.write(logoBytes, () => {
+          bluetoothSerial.write(esc, () => alert('Struk & Logo berhasil dicetak!'), err => alert('Gagal cetak teks: ' + err));
+        }, () => {
+          bluetoothSerial.write(esc, () => alert('Struk berhasil dicetak!'), err => alert('Gagal cetak: ' + err));
+        });
+      });
+    } else {
+      bluetoothSerial.write(esc, () => alert('Struk berhasil dicetak!'), err => alert('Gagal cetak: ' + err));
+    }
+  }
+
+  function buildEscPosLogoBytes(dataUrl, callback) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.getElementById('logoCanvas');
+      const w = Math.floor(img.width / 8) * 8;
+      const h = img.height;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      const bytesPerRow = w / 8;
+      const fullBuf = new Uint8Array(11 + (bytesPerRow * h));
+      fullBuf.set([0x1B, 0x61, 0x01, 0x1D, 0x76, 0x30, 0x00, bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF, h & 0xFF, (h >> 8) & 0xFF]);
+
+      let offset = 11;
+      for (let y = 0; y < h; y++) {
+        for (let xByte = 0; xByte < bytesPerRow; xByte++) {
+          let slice = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const px = (y * w + (xByte * 8 + bit)) * 4;
+            const lum = (imgData[px] * 0.299 + imgData[px+1] * 0.587 + imgData[px+2] * 0.114);
+            if (lum < 140) slice |= (1 << (7 - bit));
+          }
+          fullBuf[offset++] = slice;
+        }
+      }
+      callback(fullBuf.buffer);
+    };
+    img.src = dataUrl;
+  }
+</script>
+</body>
+</html>
