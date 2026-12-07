@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>StrukKu BT</title>
   <script src="cordova.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --primary: #0f766e;
@@ -30,12 +31,12 @@
     .status-connected { background: #16a34a !important; }
     .container { padding: 14px; max-width: 540px; margin: auto; }
     .tabs {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
       background: #e2e8f0; padding: 5px; border-radius: 10px; margin-bottom: 14px;
     }
     .tab-btn {
-      border: none; background: transparent; padding: 9px 4px; border-radius: 7px;
-      font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+      border: none; background: transparent; padding: 9px 2px; border-radius: 7px;
+      font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer;
     }
     .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     .card {
@@ -69,25 +70,65 @@
     }
     .item-row { display: grid; grid-template-columns: 2fr 1fr 1.2fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
     .item-row input { margin-bottom: 0; padding: 8px; font-size: 13px; }
+    .ocr-preview-img {
+      max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid var(--border);
+      display: none; margin: 0 auto 10px auto; object-fit: contain;
+    }
+    .ocr-status {
+      font-size: 12px; color: var(--primary); font-weight: 600; text-align: center; margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
 
 <header>
   <h1 id="headerTitle">STRUKKU POS</h1>
-  <span id="btStatus" class="status-badge" onclick="switchTab('printer')">Printer: Belum Terhubung</span>
+  <span id="btStatus" class="status-badge" onclick="switchTab('setting')">Printer: Belum Terhubung</span>
 </header>
 
 <div class="container">
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('pln')">Token PLN</button>
+    <button class="tab-btn active" onclick="switchTab('ocr')">Scan OCR</button>
+    <button class="tab-btn" onclick="switchTab('pln')">Token PLN</button>
     <button class="tab-btn" onclick="switchTab('ppob')">Tagihan</button>
-    <button class="tab-btn" onclick="switchTab('kasir')">Nota Kasir</button>
-    <button class="tab-btn" onclick="switchTab('setting')">Pengaturan</button>
+    <button class="tab-btn" onclick="switchTab('kasir')">Kasir</button>
+    <button class="tab-btn" onclick="switchTab('setting')">Setting</button>
+  </div>
+
+  <!-- TAB 0: SCAN OCR / SHARE SCREENSHOT -->
+  <div id="sec-ocr" class="section active">
+    <div class="card">
+      <h3 style="margin-top:0; font-size:15px;">Baca Screenshot / Gambar (OCR)</h3>
+      <p style="font-size:12px; color:var(--muted); margin-top:0;">
+        Bisa langsung tekan <b>Bagikan (Share)</b> pada screenshot transaksi dari aplikasi lain ke <b>StrukKu BT</b>, atau pilih gambar manual di bawah ini.
+      </p>
+      <input type="file" id="ocrFileInput" accept="image/*" onchange="handleManualImage(event)" />
+      <img id="ocrImgPreview" class="ocr-preview-img" />
+      <div id="ocrStatus" class="ocr-status"></div>
+
+      <label>Hasil Teks Terbaca (Bisa Diedit Sebelum Dicetak)</label>
+      <textarea id="ocrRawText" rows="7" placeholder="Teks dari screenshot akan muncul otomatis di sini..."></textarea>
+
+      <div class="row-2">
+        <div>
+          <label>Tambah Admin / Untung (Rp)</label>
+          <input type="number" id="ocr_admin" value="2500" />
+        </div>
+        <div>
+          <label>Judul Struk</label>
+          <input type="text" id="ocr_judul" value="BUKTI TRANSAKSI" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <button class="btn btn-outline" onclick="autoFillToForm()">Isi ke Form PLN/PPOB</button>
+        <button class="btn btn-primary" onclick="generateFromOCR()">Buat Struk Langsung</button>
+      </div>
+    </div>
   </div>
 
   <!-- TAB 1: TOKEN PLN -->
-  <div id="sec-pln" class="section active">
+  <div id="sec-pln" class="section">
     <div class="card">
       <div class="row-2">
         <div>
@@ -240,27 +281,186 @@
   };
 
   function onDeviceReady() {
-    requestBtPermissions();
+    requestAppPermissions();
     if (connectedMac) {
       connectPrinter(connectedMac, connectedName, true);
     }
+    setupShareIntentListener();
   }
 
-  function requestBtPermissions() {
+  function requestAppPermissions() {
     if (!window.cordova || !cordova.plugins || !cordova.plugins.permissions) return;
     const perms = cordova.plugins.permissions;
     const list = [
       perms.BLUETOOTH_CONNECT,
       perms.BLUETOOTH_SCAN,
-      perms.ACCESS_FINE_LOCATION
+      perms.ACCESS_FINE_LOCATION,
+      perms.READ_EXTERNAL_STORAGE,
+      perms.READ_MEDIA_IMAGES
     ];
     perms.requestPermissions(list, function(){}, function(){});
   }
 
+  // --- MENANGKAP GAMBAR DARI TOMBOL BAGIKAN (SHARE) ANDROID ---
+  function setupShareIntentListener() {
+    if (!window.plugins || !window.plugins.intentShim) return;
+    window.plugins.intentShim.getIntent(function(intent) {
+      processIncomingIntent(intent);
+    }, function(){});
+
+    window.plugins.intentShim.onIntent(function(intent) {
+      processIncomingIntent(intent);
+    });
+  }
+
+  function processIncomingIntent(intent) {
+    if (!intent) return;
+    let streamUri = null;
+    if (intent.extras && intent.extras["android.intent.extra.STREAM"]) {
+      streamUri = intent.extras["android.intent.extra.STREAM"];
+    } else if (intent.clipItems && intent.clipItems.length > 0 && intent.clipItems[0].uri) {
+      streamUri = intent.clipItems[0].uri;
+    } else if (intent.data) {
+      streamUri = intent.data;
+    }
+
+    if (streamUri) {
+      switchTab('ocr');
+      document.getElementById('ocrStatus').innerText = 'Memuat gambar yang dibagikan...';
+      window.resolveLocalFileSystemURL(streamUri, function(fileEntry) {
+        fileEntry.file(function(file) {
+          const reader = new FileReader();
+          reader.onloadend = function() {
+            runOcrOnImage(this.result);
+          };
+          reader.readAsDataURL(file);
+        }, function(err) {
+          document.getElementById('ocrStatus').innerText = 'Gagal membaca file gambar. Coba pilih manual lewat tombol di atas.';
+        });
+      }, function(err) {
+        // Fallback jika URI tidak bisa di-resolve langsung
+        runOcrOnImage(streamUri);
+      });
+    }
+  }
+
+  function handleManualImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      runOcrOnImage(e.target.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function runOcrOnImage(imageSource) {
+    const imgEl = document.getElementById('ocrImgPreview');
+    const statusEl = document.getElementById('ocrStatus');
+    const rawBox = document.getElementById('ocrRawText');
+
+    imgEl.src = imageSource;
+    imgEl.style.display = 'block';
+    statusEl.innerText = 'Sedang memindai teks dari gambar (OCR)... Mohon tunggu sebentar.';
+    rawBox.value = '';
+
+    try {
+      const worker = await Tesseract.createWorker('ind+eng');
+      const ret = await worker.recognize(imageSource);
+      await worker.terminate();
+
+      const cleanedText = ret.data.text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 1)
+        .join('\n');
+
+      rawBox.value = cleanedText;
+      statusEl.innerText = 'Selesai! Periksa hasil teks di bawah lalu tekan Buat Struk.';
+    } catch (err) {
+      statusEl.innerText = 'Gagal memindai OCR: ' + (err.message || err);
+    }
+  }
+
+  // --- PARSER OTOMATIS DARI HASIL OCR KE STRUK ---
+  function generateFromOCR() {
+    const raw = document.getElementById('ocrRawText').value.trim();
+    if (!raw) return alert('Belum ada teks hasil scan OCR.');
+
+    const adm = parseInt(document.getElementById('ocr_admin').value || 0, 10);
+    const judul = (document.getElementById('ocr_judul').value.trim() || 'BUKTI TRANSAKSI').toUpperCase();
+    const w = getWidth();
+
+    let s = getHeader();
+    s += centerText(judul);
+    s += lineDash();
+
+    const lines = raw.split('\n');
+    let detectedAmount = 0;
+
+    lines.forEach(line => {
+      // Cari nominal rupiah terbesar di teks sebagai patokan harga pokok
+      const rpMatch = line.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
+      if (rpMatch) {
+        const val = parseInt(rpMatch[1].replace(/[.,]/g, ''), 10);
+        if (val > detectedAmount && val < 50000000) detectedAmount = val;
+      }
+
+      // Format ulang jika baris mengandung pemisah titik dua (:)
+      if (line.includes(':')) {
+        const parts = line.split(':');
+        const k = parts[0].trim();
+        const v = parts.slice(1).join(':').trim();
+        if (k.length + v.length + 1 <= w) {
+          s += rowKV(k, v);
+        } else {
+          s += k + ':\n  ' + v + '\n';
+        }
+      } else {
+        s += line + '\n';
+      }
+    });
+
+    if (detectedAmount > 0) {
+      s += lineDash();
+      s += rowKV('Nominal', rp(detectedAmount));
+      if (adm > 0) s += rowKV('Admin', rp(adm));
+      s += rowKV('TOTAL BAYAR', rp(detectedAmount + adm));
+    }
+
+    s += getFooter();
+    showPreview(s);
+  }
+
+  function autoFillToForm() {
+    const raw = document.getElementById('ocrRawText').value.trim();
+    if (!raw) return alert('Belum ada teks hasil scan OCR.');
+
+    // Deteksi apakah ada 20 digit angka (Token PLN)
+    const tokenMatch = raw.replace(/[\s-]/g, '').match(/\d{20}/);
+    // Deteksi ID Pelanggan (11-13 digit)
+    const idMatch = raw.match(/\b\d{11,13}\b/);
+    // Deteksi Nominal
+    const rpMatch = raw.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
+    const nominal = rpMatch ? parseInt(rpMatch[1].replace(/[.,]/g, ''), 10) : 50000;
+
+    if (tokenMatch) {
+      document.getElementById('pln_token').value = tokenMatch[0];
+      if (idMatch) document.getElementById('pln_idpel').value = idMatch[0];
+      document.getElementById('pln_nominal').value = nominal;
+      switchTab('pln');
+      alert('Data berhasil dipindahkan ke form Token PLN. Silakan lengkapi nama pelanggan jika perlu.');
+    } else {
+      if (idMatch) document.getElementById('ppob_id').value = idMatch[0];
+      document.getElementById('ppob_tagihan').value = nominal;
+      switchTab('ppob');
+      alert('Data berhasil dipindahkan ke form Tagihan PPOB. Silakan lengkapi detailnya.');
+    }
+  }
+
   function switchTab(tab) {
-    if (tab === 'printer') tab = 'setting';
+    const keys = ['ocr', 'pln', 'ppob', 'kasir', 'setting'];
     document.querySelectorAll('.tab-btn').forEach((b, i) => {
-      const keys = ['pln', 'ppob', 'kasir', 'setting'];
       b.classList.toggle('active', keys[i] === tab);
     });
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -512,18 +712,17 @@
     }, function() {
       if (connectedMac) {
         bluetoothSerial.connect(connectedMac, sendEscPosData, function() {
-          alert('Printer belum terhubung. Silakan pilih printer di tab Pengaturan.');
+          alert('Printer belum terhubung. Silakan pilih printer di tab Setting.');
           switchTab('setting');
         });
       } else {
-        alert('Pilih printer Bluetooth terlebih dahulu di tab Pengaturan.');
+        alert('Pilih printer Bluetooth terlebih dahulu di tab Setting.');
         switchTab('setting');
       }
     });
   }
 
   function sendEscPosData() {
-    // Perintah ESC/POS: Reset printer (\x1B\x40) + Teks Struk + Feed 3 baris
     const payload = '\x1B\x40' + currentReceiptText + '\n\n\n';
     bluetoothSerial.write(payload, function() {
       alert('Struk berhasil dicetak!');
