@@ -7,295 +7,200 @@
   <script src="cordova.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #0d9488;
-      --primary-dark: #0f766e;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
       --primary-soft: #f0fdfa;
       --accent: #2563eb;
       --bg: #f8fafc;
       --surface: #ffffff;
       --text: #0f172a;
-      --text-secondary: #64748b;
+      --muted: #64748b;
       --border: #e2e8f0;
-      --success: #16a34a;
       --danger: #ef4444;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
     }
     * {
       box-sizing: border-box;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      padding-bottom: 92px; user-select: none;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 88px; }
 
-    /* TOP APP BAR */
+    /* HEADER */
     .app-header {
-      background: linear-gradient(135deg, #0f766e 0%, #0d9488 60%, #14b8a6 100%);
-      color: #fff; padding: 18px 18px 46px 18px;
-      border-bottom-left-radius: 26px; border-bottom-right-radius: 26px;
-      box-shadow: 0 6px 20px rgba(13, 148, 136, 0.22);
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      color: #fff; padding: 16px 18px 42px 18px;
+      border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.2);
     }
-    .header-top {
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .store-info h1 {
-      margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.2px;
-    }
-    .store-info p {
-      margin: 2px 0 0 0; font-size: 12px; opacity: 0.85; font-weight: 500;
-    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .store-info h1 { margin: 0; font-size: 17px; font-weight: 800; }
+    .store-info p { margin: 2px 0 0 0; font-size: 11.5px; opacity: 0.88; }
     .bt-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(15, 23, 42, 0.25); backdrop-filter: blur(6px);
-      padding: 6px 12px; border-radius: 99px; font-size: 11px; font-weight: 700;
-      cursor: pointer; border: 1px solid rgba(255,255,255,0.18); transition: 0.2s;
+      background: rgba(15, 23, 42, 0.25); padding: 6px 11px;
+      border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .bt-pill.connected {
-      background: rgba(22, 163, 74, 0.9); border-color: rgba(255,255,255,0.4);
-    }
-    .dot {
-      width: 7px; height: 7px; border-radius: 50%; background: #f87171;
-    }
-    .bt-pill.connected .dot { background: #bbf7d0; box-shadow: 0 0 6px #fff; }
+    .bt-pill.connected { background: #16a34a; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #fca5a5; }
+    .bt-pill.connected .dot { background: #bbf7d0; }
 
-    /* FLOATING DASHBOARD SUMMARY CARD */
-    .main-wrap {
-      padding: 0 16px; max-width: 520px; margin: -30px auto 0 auto;
-    }
+    .main-wrap { padding: 0 16px; max-width: 520px; margin: -26px auto 0 auto; }
+
+    /* STATS CARD */
     .stats-card {
-      background: var(--surface); border-radius: 18px; padding: 16px;
-      box-shadow: var(--shadow-md); border: 1px solid var(--border);
-      display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 18px;
+      background: var(--surface); border-radius: 16px; padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); border: 1px solid var(--border);
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 16px;
     }
-    .stat-box small {
-      display: block; font-size: 11px; color: var(--text-secondary); font-weight: 600; margin-bottom: 3px;
-    }
-    .stat-box strong {
-      font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: -0.3px;
-    }
-    .stat-divider {
-      border-left: 1px solid var(--border); padding-left: 14px;
-    }
+    .stat-box small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+    .stat-box strong { font-size: 17px; font-weight: 800; color: var(--text); }
+    .stat-divider { border-left: 1px solid var(--border); padding-left: 14px; }
 
-    /* QUICK ACTION GRID (4 ICON BUTTONS) */
-    .section-heading {
-      font-size: 13px; font-weight: 800; color: var(--text); margin: 0 0 10px 2px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .quick-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;
-    }
+    /* QUICK GRID */
+    .section-heading { font-size: 13px; font-weight: 800; margin: 0 0 10px 2px; display: flex; justify-content: space-between; }
+    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 16px; }
     .q-item {
-      background: var(--surface); border-radius: 16px; padding: 12px 6px;
-      text-align: center; box-shadow: var(--shadow-sm); border: 1px solid var(--border);
-      cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+      background: var(--surface); border-radius: 14px; padding: 11px 4px; text-align: center;
+      border: 1px solid var(--border); cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     }
     .q-item:active { transform: scale(0.96); }
-    .q-icon-wrap {
-      width: 42px; height: 42px; border-radius: 13px; margin: 0 auto 7px auto;
+    .q-icon {
+      width: 40px; height: 40px; border-radius: 12px; margin: 0 auto 6px auto;
       display: flex; align-items: center; justify-content: center;
     }
-    .q-item span {
-      display: block; font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.2;
-    }
+    .q-item span { display: block; font-size: 11px; font-weight: 700; }
 
-    /* BANNER PROMO / SHARE GUIDE */
-    .share-banner {
-      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-      border: 1px solid #bfdbfe; border-radius: 16px; padding: 14px;
-      display: flex; align-items: center; gap: 12px; margin-bottom: 18px; cursor: pointer;
-    }
-    .share-banner-icon {
-      width: 44px; height: 44px; border-radius: 12px; background: #2563eb; color: #fff;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .share-banner h4 { margin: 0 0 2px 0; font-size: 13px; font-weight: 800; color: #1e3a8a; }
-    .share-banner p { margin: 0; font-size: 11px; color: #3b82f6; line-height: 1.35; }
-
-    /* VIEWS / PAGES */
-    .page { display: none; animation: fadeIn 0.18s ease; }
+    /* CARD & FORM */
+    .page { display: none; }
     .page.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
     .card {
-      background: var(--surface); border-radius: 18px; padding: 18px;
-      box-shadow: var(--shadow-sm); border: 1px solid var(--border); margin-bottom: 16px;
+      background: var(--surface); border-radius: 16px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); border: 1px solid var(--border); margin-bottom: 14px;
     }
-    .card-header {
-      font-size: 15px; font-weight: 800; color: var(--text); margin: 0 0 14px 0;
-      display: flex; align-items: center; gap: 8px;
-    }
-
-    /* SEGMENTED TABS FOR FORMS */
+    .card-header { font-size: 15px; font-weight: 800; margin: 0 0 12px 0; }
     .seg-tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      background: #e2e8f0; padding: 4px; border-radius: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+      background: #e2e8f0; padding: 4px; border-radius: 11px; margin-bottom: 12px;
     }
     .seg-btn {
-      border: none; background: transparent; padding: 9px 4px; border-radius: 9px;
-      font-size: 12px; font-weight: 700; color: var(--text-secondary); cursor: pointer;
+      border: none; background: transparent; padding: 8px 4px; border-radius: 8px;
+      font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
     }
-    .seg-btn.active {
-      background: var(--surface); color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
+    .seg-btn.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 
-    /* FORM INPUTS */
-    label {
-      display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px;
-    }
+    label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 4px; }
     input, select, textarea {
-      width: 100%; padding: 11px 13px; border: 1.5px solid #cbd5e1;
-      border-radius: 11px; font-size: 14px; font-weight: 500;
-      margin-bottom: 13px; background: #f8fafc; color: var(--text); transition: 0.15s;
+      width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 13.5px; font-weight: 500;
+      margin-bottom: 11px; background: #f8fafc; color: var(--text);
     }
-    input:focus, select:focus, textarea:focus {
-      outline: none; border-color: var(--primary); background: #fff;
-      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
-    }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 13px; }
-    .chip {
-      padding: 6px 12px; background: var(--primary-soft); color: var(--primary-dark);
-      border: 1px solid #99f6e4; border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .chip:active { background: var(--primary); color: #fff; }
-
-    /* BUTTONS */
     .btn {
-      width: 100%; padding: 13px; border: none; border-radius: 12px;
-      font-size: 14px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      transition: transform 0.1s, opacity 0.15s;
+      width: 100%; padding: 12px; border: none; border-radius: 11px;
+      font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary {
-      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-      color: #fff; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
-    }
-    .btn-secondary {
-      background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
-    }
-    .btn-wa {
-      background: #16a34a; color: #fff; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
-    }
-    .btn-sm-danger {
-      background: #fee2e2; color: #dc2626; padding: 6px 10px; border-radius: 8px;
-      font-size: 11px; font-weight: 700; border: none; cursor: pointer; width: auto;
-    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-sm-danger { background: #fee2e2; color: #dc2626; padding: 6px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; width: auto; }
 
-    /* LIST ITEMS (HISTORY & PRINTERS) */
+    /* BARIS EDITABLE KEY : VALUE */
+    .kv-edit-row {
+      display: grid; grid-template-columns: 1.15fr 1.6fr auto; gap: 6px; align-items: center; margin-bottom: 7px;
+    }
+    .kv-edit-row input { margin-bottom: 0; padding: 8px 9px; font-size: 12.5px; text-transform: uppercase; }
+
+    /* LIST TILE */
     .list-tile {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 12px; border: 1px solid var(--border); border-radius: 13px;
-      margin-bottom: 9px; background: #fff;
+      padding: 11px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: #fff;
     }
-    .tile-left { display: flex; align-items: center; gap: 10px; }
-    .tile-badge {
-      width: 38px; height: 38px; border-radius: 10px; background: var(--primary-soft);
-      color: var(--primary-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .tile-title { font-size: 13px; font-weight: 700; color: var(--text); display: block; }
-    .tile-sub { font-size: 11px; color: var(--text-secondary); }
+    .tile-title { font-size: 13px; font-weight: 700; display: block; }
+    .tile-sub { font-size: 11px; color: var(--muted); }
 
-    /* KASIR ITEM ROW */
-    .kasir-row { display: grid; grid-template-columns: 2fr 0.8fr 1.3fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
-    .kasir-row input { margin-bottom: 0; padding: 9px; font-size: 13px; }
-
-    /* OCR DROPZONE */
+    /* OCR BOX */
     .upload-zone {
-      border: 2px dashed #99f6e4; background: var(--primary-soft); border-radius: 14px;
-      padding: 18px; text-align: center; cursor: pointer; margin-bottom: 12px;
+      border: 2px dashed #99f6e4; background: var(--primary-soft); border-radius: 13px;
+      padding: 15px; text-align: center; cursor: pointer; margin-bottom: 12px;
     }
-    .upload-zone p { margin: 6px 0 0 0; font-size: 12px; font-weight: 700; color: var(--primary-dark); }
-    .ocr-img-box {
-      max-width: 100%; max-height: 190px; border-radius: 10px; border: 1px solid var(--border);
-      display: none; margin: 0 auto 12px auto; object-fit: contain;
-    }
-    .status-pill-info {
-      font-size: 12px; font-weight: 600; color: var(--primary-dark);
-      background: var(--primary-soft); padding: 9px 12px; border-radius: 10px;
-      margin-bottom: 12px; display: none; text-align: center;
+    .upload-zone p { margin: 4px 0 0 0; font-size: 12px; font-weight: 700; color: var(--primary-dark); }
+    .ocr-spinner-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      padding: 12px; border-radius: 11px; font-size: 12.5px; font-weight: 700;
+      text-align: center; margin-bottom: 12px; display: none;
     }
 
-    /* BOTTOM NAVIGATION BAR */
+    /* BOTTOM NAV */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
-      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
-      align-items: center; z-index: 30; padding-bottom: env(safe-area-inset-bottom);
-      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+      position: fixed; bottom: 0; left: 0; right: 0; height: 66px;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; z-index: 30;
     }
     .nav-item {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      color: var(--text-secondary); font-size: 10px; font-weight: 700; cursor: pointer; gap: 3px;
+      color: var(--muted); font-size: 10px; font-weight: 700; cursor: pointer; gap: 3px;
     }
     .nav-item.active { color: var(--primary); }
-    .nav-fab-wrap {
-      display: flex; justify-content: center; align-items: center; margin-top: -26px;
-    }
+    .nav-fab-wrap { display: flex; justify-content: center; margin-top: -24px; }
     .nav-fab {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
-      color: #fff; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.4); border: 4px solid #fff; cursor: pointer;
+      width: 54px; height: 54px; border-radius: 50%; background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 5px 15px rgba(13, 148, 136, 0.38); border: 4px solid #fff; cursor: pointer;
     }
-    .nav-fab:active { transform: scale(0.94); }
 
-    /* MODAL BOTTOM SHEET UNTUK PRATINJAU STRUK */
+    /* MODAL BOTTOM SHEET */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px);
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(3px);
       z-index: 50; display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .sheet-panel {
       background: #f1f5f9; width: 100%; max-width: 520px; max-height: 92vh;
-      border-top-left-radius: 24px; border-top-right-radius: 24px;
+      border-top-left-radius: 22px; border-top-right-radius: 22px;
       padding: 16px; display: flex; flex-direction: column;
-      animation: slideUp 0.22s ease-out;
     }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .sheet-handle {
-      width: 40px; height: 4px; background: #cbd5e1; border-radius: 99px; margin: 0 auto 12px auto;
-    }
-    .sheet-top {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
-    }
-    .sheet-top h3 { margin: 0; font-size: 16px; font-weight: 800; }
-    .close-btn {
-      background: #e2e8f0; border: none; width: 32px; height: 32px; border-radius: 50%;
-      font-weight: 800; cursor: pointer; color: #475569;
-    }
-    .paper-scroll {
-      overflow-y: auto; padding: 10px 0 16px 0; display: flex; justify-content: center; flex: 1;
-    }
+    .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sheet-top h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .close-btn { background: #e2e8f0; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: 800; cursor: pointer; }
+    .paper-scroll { overflow-y: auto; padding: 8px 0 14px 0; display: flex; justify-content: center; flex: 1; }
+
+    /* KERTAS STRUK EDC GAYA ATM BERSAMA */
     .thermal-sheet {
-      background: #ffffff; width: 100%; max-width: 305px; padding: 18px 14px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+      background: #ffffff; width: 100%; max-width: 305px; padding: 20px 14px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.12);
       font-family: 'JetBrains Mono', 'Courier New', monospace;
-      font-size: 11.5px; line-height: 1.42; color: #0f172a; white-space: pre-wrap;
-      border-top: 5px dashed #cbd5e1; border-bottom: 5px dashed #cbd5e1;
+      font-size: 11.5px; line-height: 1.48; color: #000000;
+      white-space: pre; overflow-x: auto;
+      border-top: 4px dashed #cbd5e1; border-bottom: 4px dashed #cbd5e1;
     }
-    .r-center { text-align: center; display: block; }
+    .r-center { text-align: center; display: block; white-space: pre-wrap; }
     .r-bold { font-weight: 700; }
-    .r-big { font-size: 14.5px; font-weight: 800; letter-spacing: 0.4px; }
-    .r-logo { max-width: 130px; max-height: 55px; display: block; margin: 0 auto 6px auto; filter: grayscale(100%) contrast(150%); }
+    .r-logo { max-width: 145px; max-height: 58px; display: block; margin: 0 auto 8px auto; filter: grayscale(100%) contrast(160%); }
+
+    /* PILIHAN JENIS STRUK SAAT SHARE */
+    .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .type-card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 13px;
+      padding: 14px 10px; text-align: center; cursor: pointer; font-weight: 800; font-size: 13px;
+    }
+    .type-card:active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+    .type-card small { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); margin-top: 3px; }
   </style>
 </head>
 <body>
 
-  <!-- TOP HEADER -->
+  <!-- HEADER -->
   <div class="app-header">
     <div class="header-top">
       <div class="store-info">
         <h1 id="headerTitle">HESA JAYA CELL</h1>
-        <p id="headerSub">Kasir & Cetak Struk Thermal</p>
+        <p id="headerSub">SOGE - PANIMBANG</p>
       </div>
       <div id="btStatus" class="bt-pill" onclick="openPage('setting')">
         <span class="dot"></span>
@@ -305,79 +210,95 @@
   </div>
 
   <div class="main-wrap">
-    <!-- FLOATING SUMMARY CARD -->
+    <!-- RINGKASAN HARIAN -->
     <div class="stats-card">
       <div class="stat-box">
         <small>Total Cetak Hari Ini</small>
-        <strong id="statOmzet">Rp 0</strong>
+        <strong id="statOmzet">RP 0</strong>
       </div>
       <div class="stat-box stat-divider">
         <small>Struk Tercetak</small>
-        <strong id="statCount">0 Struk</strong>
+        <strong id="statCount">0 STRUK</strong>
       </div>
     </div>
 
-    <!-- PAGE 1: BERANDA (HOME) -->
+    <!-- PAGE 1: BERANDA -->
     <div id="page-home" class="page active">
-      <div class="section-heading">
-        <span>Layanan Cetak Cepat</span>
-      </div>
+      <div class="section-heading"><span>Menu Cetak Cepat</span></div>
       <div class="quick-grid">
         <div class="q-item" onclick="openPage('ocr')">
-          <div class="q-icon-wrap" style="background:#ccfbf1; color:#0f766e;">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <div class="q-icon" style="background:#ccfbf1; color:#0f766e;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           </div>
           <span>Scan OCR</span>
         </div>
+        <div class="q-item" onclick="openFormTab('tf')">
+          <div class="q-icon" style="background:#dbeafe; color:#2563eb;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </div>
+          <span>Transfer</span>
+        </div>
         <div class="q-item" onclick="openFormTab('pln')">
-          <div class="q-icon-wrap" style="background:#fef3c7; color:#d97706;">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <div class="q-icon" style="background:#fef3c7; color:#d97706;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </div>
           <span>Token PLN</span>
         </div>
         <div class="q-item" onclick="openFormTab('ppob')">
-          <div class="q-icon-wrap" style="background:#dbeafe; color:#2563eb;">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <div class="q-icon" style="background:#f3e8ff; color:#7c3aed;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           </div>
-          <span>Tagihan & TF</span>
-        </div>
-        <div class="q-item" onclick="openFormTab('kasir')">
-          <div class="q-icon-wrap" style="background:#f3e8ff; color:#7c3aed;">
-            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          </div>
-          <span>Nota Kasir</span>
+          <span>Tagihan</span>
         </div>
       </div>
 
-      <!-- BANNER SHARE SCREENSHOT -->
-      <div class="share-banner" onclick="openPage('ocr')">
-        <div class="share-banner-icon">
-          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-        </div>
-        <div>
-          <h4>Cetak Langsung dari Screenshot</h4>
-          <p>Tekan Bagikan (Share) pada bukti transfer / agen pulsa lalu pilih aplikasi ini.</p>
-        </div>
-      </div>
-
-      <!-- RIWAYAT TERBARU DI BERANDA -->
       <div class="section-heading">
-        <span>Transaksi Terakhir</span>
-        <span style="font-size:11px; color:var(--primary); cursor:pointer;" onclick="openPage('history')">Lihat Semua</span>
+        <span>Riwayat Struk Terakhir</span>
+        <span style="font-size:11px; color:var(--primary); cursor:pointer;" onclick="openPage('history')">Semua</span>
       </div>
       <div id="homeRecentList"></div>
     </div>
 
-    <!-- PAGE 2: INPUT TRANSAKSI MANUAL (PLN / PPOB / KASIR) -->
+    <!-- PAGE 2: FORM MANUAL -->
     <div id="page-form" class="page">
       <div class="seg-tabs">
-        <button id="seg-pln" class="seg-btn active" onclick="switchFormSub('pln')">Token PLN</button>
-        <button id="seg-ppob" class="seg-btn" onclick="switchFormSub('ppob')">Tagihan / TF</button>
-        <button id="seg-kasir" class="seg-btn" onclick="switchFormSub('kasir')">Nota Kasir</button>
+        <button id="seg-tf" class="seg-btn active" onclick="switchFormSub('tf')">Transfer Bank</button>
+        <button id="seg-pln" class="seg-btn" onclick="switchFormSub('pln')">Token PLN</button>
+        <button id="seg-ppob" class="seg-btn" onclick="switchFormSub('ppob')">Pulsa / Tagihan</button>
       </div>
 
-      <!-- SUBFORM PLN -->
-      <div id="sub-pln" class="card">
+      <!-- SUBFORM TRANSFER BANK (PERSIS CONTOH ATM BERSAMA) -->
+      <div id="sub-tf" class="card">
+        <h3 class="card-header">Struk Transfer Bank / E-Wallet</h3>
+        <div class="row-2">
+          <div>
+            <label>Bank / E-Wallet Tujuan</label>
+            <input type="text" id="tf_bank" placeholder="BRI / BCA / DANA" value="BRI" />
+          </div>
+          <div>
+            <label>Nomor Rekening / HP</label>
+            <input type="text" id="tf_rek" placeholder="481701008399533" />
+          </div>
+        </div>
+        <label>Nama Penerima</label>
+        <input type="text" id="tf_penerima" placeholder="YOSE RIZAL KASFA" />
+        <label>Nama Pengirim</label>
+        <input type="text" id="tf_pengirim" placeholder="HERI SETIAWAN" />
+        <div class="row-2">
+          <div>
+            <label>Jumlah Transfer (Rp)</label>
+            <input type="number" id="tf_jumlah" value="150000" />
+          </div>
+          <div>
+            <label>Biaya Admin (Rp)</label>
+            <input type="number" id="tf_admin" value="0" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="generateTransfer()">Pratinjau Struk Transfer</button>
+      </div>
+
+      <!-- SUBFORM TOKEN PLN -->
+      <div id="sub-pln" class="card" style="display:none;">
         <h3 class="card-header">Struk Token Listrik PLN</h3>
         <div class="row-2">
           <div>
@@ -401,14 +322,6 @@
             <input type="text" id="pln_kwh" placeholder="35,4" />
           </div>
         </div>
-        <label>Nominal Cepat:</label>
-        <div class="chip-row">
-          <span class="chip" onclick="document.getElementById('pln_nominal').value=20000">20.000</span>
-          <span class="chip" onclick="document.getElementById('pln_nominal').value=50000">50.000</span>
-          <span class="chip" onclick="document.getElementById('pln_nominal').value=100000">100.000</span>
-          <span class="chip" onclick="document.getElementById('pln_nominal').value=200000">200.000</span>
-          <span class="chip" onclick="document.getElementById('pln_nominal').value=500000">500.000</span>
-        </div>
         <div class="row-2">
           <div>
             <label>Nominal Token (Rp)</label>
@@ -420,198 +333,191 @@
           </div>
         </div>
         <label>20 Digit Nomor Token</label>
-        <input type="text" id="pln_token" placeholder="1234 5678 9012 3456 7890" maxlength="25" />
-        <button class="btn btn-primary" onclick="generatePLN()">Buat & Pratinjau Struk</button>
+        <input type="text" id="pln_token" placeholder="12345678901234567890" maxlength="25" />
+        <button class="btn btn-primary" onclick="generatePLN()">Pratinjau Struk PLN</button>
       </div>
 
-      <!-- SUBFORM PPOB / TRANSFER -->
+      <!-- SUBFORM PULSA / TAGIHAN -->
       <div id="sub-ppob" class="card" style="display:none;">
-        <h3 class="card-header">Struk Tagihan, Pulsa & Transfer</h3>
+        <h3 class="card-header">Struk Pulsa, Data & Tagihan</h3>
         <label>Jenis Transaksi</label>
-        <select id="ppob_jenis">
-          <option value="TRANSFER BANK / E-WALLET">Transfer Bank / DANA / OVO / GoPay</option>
-          <option value="ISI ULANG PULSA / DATA">Isi Ulang Pulsa / Paket Data</option>
-          <option value="TAGIHAN LISTRIK PLN">Tagihan Listrik Pascabayar</option>
-          <option value="TAGIHAN AIR PDAM">Tagihan Air PDAM</option>
-          <option value="BPJS KESEHATAN">Iuran BPJS Kesehatan</option>
-          <option value="INTERNET / WIFI">Tagihan Internet / WiFi</option>
-          <option value="ANGSURAN / MULTIFINANCE">Cicilan / Multifinance</option>
-        </select>
+        <input type="text" id="ppob_jenis" value="PULSA / PAKET DATA" />
         <div class="row-2">
           <div>
             <label>Nomor Tujuan / ID</label>
-            <input type="text" id="ppob_id" placeholder="No. HP / Rek / IDPEL" />
+            <input type="text" id="ppob_id" placeholder="08123456789" />
           </div>
           <div>
-            <label>Bank / Produk</label>
-            <input type="text" id="ppob_periode" placeholder="BRI / DANA / Telkomsel" />
+            <label>Produk / Operator</label>
+            <input type="text" id="ppob_produk" placeholder="TELKOMSEL 50RB" />
           </div>
         </div>
-        <label>Nama Penerima / Pelanggan</label>
-        <input type="text" id="ppob_nama" placeholder="Nama Pelanggan" />
+        <label>Nama Pelanggan / Ket (Opsional)</label>
+        <input type="text" id="ppob_nama" placeholder="PELANGGAN" />
         <div class="row-2">
           <div>
-            <label>Nominal Pokok (Rp)</label>
-            <input type="number" id="ppob_tagihan" value="100000" />
+            <label>Nominal (Rp)</label>
+            <input type="number" id="ppob_nominal" value="50000" />
           </div>
           <div>
             <label>Biaya Admin (Rp)</label>
-            <input type="number" id="ppob_admin" value="3000" />
+            <input type="number" id="ppob_admin" value="2000" />
           </div>
         </div>
-        <label>Nomor SN / Ref</label>
-        <input type="text" id="ppob_ket" placeholder="Contoh: SN 0981238123912" />
-        <button class="btn btn-primary" onclick="generatePPOB()">Buat & Pratinjau Struk</button>
-      </div>
-
-      <!-- SUBFORM KASIR -->
-      <div id="sub-kasir" class="card" style="display:none;">
-        <h3 class="card-header">Nota Penjualan Kasir</h3>
-        <label>Nama Pembeli (Opsional)</label>
-        <input type="text" id="kasir_pembeli" placeholder="Pelanggan Umum" />
-        <label>Daftar Barang / Jasa</label>
-        <div id="kasir-items"></div>
-        <button class="btn btn-secondary" onclick="addKasirItem()" style="margin-bottom:12px;">+ Tambah Item Barang</button>
-        <div class="row-2">
-          <div>
-            <label>Tunai Dibayar (Rp)</label>
-            <input type="number" id="kasir_bayar" placeholder="0" />
-          </div>
-          <div>
-            <label>Status / Catatan</label>
-            <input type="text" id="kasir_catatan" value="LUNAS" />
-          </div>
-        </div>
-        <button class="btn btn-primary" onclick="generateKasir()">Buat & Pratinjau Nota</button>
+        <button class="btn btn-primary" onclick="generatePPOB()">Pratinjau Struk</button>
       </div>
     </div>
 
-    <!-- PAGE 3: SCAN OCR & SCREENSHOT -->
+    <!-- PAGE 3: SCAN OCR OTOMATIS -->
     <div id="page-ocr" class="page">
       <div class="card">
-        <h3 class="card-header">Scan Screenshot Transaksi (OCR)</h3>
+        <h3 class="card-header">Scan Screenshot Transaksi</h3>
         <div class="upload-zone" onclick="document.getElementById('ocrFileInput').click()">
-          <svg width="28" height="28" fill="none" stroke="#0d9488" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Ketuk untuk Pilih Screenshot dari Galeri</p>
+          <svg width="24" height="24" fill="none" stroke="#0d9488" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p>Pilih Screenshot dari Galeri (atau Share Langsung dari Aplikasi Lain)</p>
         </div>
         <input type="file" id="ocrFileInput" accept="image/*" style="display:none;" onchange="handleManualImage(event)" />
-        <img id="ocrImgPreview" class="ocr-img-box" />
-        <div id="ocrStatus" class="status-pill-info"></div>
 
-        <label>Hasil Pembacaan Teks (Bisa Diedit)</label>
-        <textarea id="ocrRawText" rows="6" placeholder="Teks dari gambar screenshot akan muncul otomatis di sini..."></textarea>
+        <div id="ocrSpinner" class="ocr-spinner-box">⏳ Sedang memindai teks gambar secara otomatis...</div>
 
         <div class="row-2">
           <div>
-            <label>Judul Struk</label>
-            <select id="ocr_judul">
-              <option value="BUKTI TRANSAKSI">Bukti Transaksi</option>
-              <option value="STRUK TRANSFER BANK">Transfer Bank / E-Wallet</option>
-              <option value="STRUK PULSA & DATA">Pulsa & Paket Data</option>
-              <option value="STRUK TOKEN PLN">Token Listrik PLN</option>
-              <option value="BUKTI PEMBAYARAN">Pembayaran Tagihan</option>
+            <label>Jenis Struk</label>
+            <select id="ocrTypeSelect" onchange="reparseCurrentOcr()">
+              <option value="TRANSFER BANK">Transfer Bank</option>
+              <option value="TOP UP E-WALLET">Top Up E-Wallet</option>
+              <option value="TOKEN PLN">Token Listrik PLN</option>
+              <option value="PULSA / DATA">Pulsa / Paket Data</option>
+              <option value="PEMBAYARAN TAGIHAN">Tagihan PPOB</option>
             </select>
           </div>
           <div>
             <label>Biaya Admin (Rp)</label>
-            <input type="number" id="ocr_admin" value="2500" />
+            <input type="number" id="ocrAdminInput" value="0" onchange="reparseCurrentOcr()" />
           </div>
         </div>
 
-        <div class="row-2">
-          <button class="btn btn-secondary" onclick="autoFillToForm()">Isi ke Form</button>
-          <button class="btn btn-primary" onclick="generateSmartOCR()">Buat Struk</button>
-        </div>
+        <label>Rincian Baris Struk (Otomatis Rata Titik Dua Lurus)</label>
+        <div id="ocrRowsEditor"></div>
+        <button class="btn btn-secondary" onclick="addOcrEditorRow('', '')" style="margin-bottom:10px; padding:9px;">+ Tambah Baris</button>
+        <button class="btn btn-primary" onclick="buildReceiptFromEditor()">Pratinjau & Cetak Struk</button>
       </div>
     </div>
 
-    <!-- PAGE 4: RIWAYAT TRANSAKSI -->
+    <!-- PAGE 4: RIWAYAT -->
     <div id="page-history" class="page">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <h3 style="margin:0; font-size:15px; font-weight:800;">Semua Riwayat Cetak</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="margin:0; font-size:15px; font-weight:800;">Riwayat Cetak</h3>
           <button class="btn-sm-danger" onclick="clearHistory()">Hapus Semua</button>
         </div>
         <div id="historyList"></div>
       </div>
     </div>
 
-    <!-- PAGE 5: PENGATURAN & PRINTER -->
+    <!-- PAGE 5: PENGATURAN -->
     <div id="page-setting" class="page">
       <div class="card">
         <h3 class="card-header">Printer Thermal Bluetooth</h3>
-        <button class="btn btn-secondary" onclick="scanPairedPrinters()" style="margin-bottom:12px;">Cari Printer Terpasang (Paired)</button>
+        <button class="btn btn-secondary" onclick="scanPairedPrinters()" style="margin-bottom:10px;">Cari Printer Terpasang (Paired)</button>
         <div id="printerList"></div>
       </div>
 
       <div class="card">
-        <h3 class="card-header">Identitas Konter & Logo</h3>
-        <label>Logo Struk Hitam-Putih (Opsional)</label>
+        <h3 class="card-header">Identitas Konter & Logo Atas</h3>
+        <label>Logo Atas (Misal Logo ATM Bersama / Konter)</label>
         <input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
         <img id="settingLogoPreview" class="r-logo" style="display:none;" />
-        <button id="btnRemoveLogo" class="btn-sm-danger" style="display:none; margin-bottom:12px;" onclick="removeLogo()">Hapus Logo</button>
+        <button id="btnRemoveLogo" class="btn-sm-danger" style="display:none; margin-bottom:10px;" onclick="removeLogo()">Hapus Logo</button>
 
-        <label>Nama Konter / Toko</label>
+        <label>Nama Konter (Baris 1)</label>
         <input type="text" id="cfg_nama" value="HESA JAYA CELL" />
-        <label>Keterangan / Alamat / No. WA</label>
-        <input type="text" id="cfg_alamat" value="Melayani Pulsa, Token PLN, Transfer & PPOB" />
-        <label>Catatan Bawah (Footer Struk)</label>
-        <textarea id="cfg_footer" rows="2">Terima kasih telah bertransaksi.&#10;Simpan struk ini sebagai bukti sah.</textarea>
-        <label>Ukuran Lebar Kertas</label>
+        <label>Lokasi / Sub-Judul (Baris 2)</label>
+        <input type="text" id="cfg_alamat" value="SOGE - PANIMBANG" />
+        <label>Pesan Bawah (Footer)</label>
+        <input type="text" id="cfg_footer" value="TERIMA KASIH" />
+        <label>Lebar Kertas Thermal</label>
         <select id="cfg_lebar">
-          <option value="32">58mm (32 Karakter - Standar)</option>
-          <option value="48">80mm (48 Karakter - Lebar)</option>
+          <option value="32">58mm (32 Karakter)</option>
+          <option value="48">80mm (48 Karakter)</option>
         </select>
         <button class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan</button>
       </div>
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR -->
+  <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <div id="nav-home" class="nav-item active" onclick="openPage('home')">
-      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span>Beranda</span>
     </div>
     <div id="nav-form" class="nav-item" onclick="openPage('form')">
-      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      <span>Buat Struk</span>
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Input Manual</span>
     </div>
     <div class="nav-fab-wrap">
       <div class="nav-fab" onclick="openPage('ocr')" title="Scan OCR">
-        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       </div>
     </div>
     <div id="nav-history" class="nav-item" onclick="openPage('history')">
-      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       <span>Riwayat</span>
     </div>
     <div id="nav-setting" class="nav-item" onclick="openPage('setting')">
-      <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Pengaturan</span>
     </div>
   </nav>
 
-  <!-- MODAL BOTTOM SHEET PRATINJAU STRUK -->
+  <!-- MODAL 1: PILIH JENIS STRUK OTOMATIS SAAT GAMBAR DI-SHARE -->
+  <div id="shareTypeModal" class="modal-backdrop">
+    <div class="sheet-panel">
+      <div class="sheet-top">
+        <h3>Pilih Jenis Struk Ini</h3>
+        <button class="close-btn" onclick="document.getElementById('shareTypeModal').classList.remove('open')">✕</button>
+      </div>
+      <p id="shareScanBadge" style="font-size:12px; color:var(--primary-dark); font-weight:700; margin:0 0 10px 0;">
+        ⏳ Memindai gambar di latar belakang...
+      </p>
+      <div class="type-grid">
+        <div class="type-card" onclick="selectShareType('TRANSFER BANK')">
+          🏦 Transfer Bank
+          <small>BRI, BCA, Mandiri, BNI, dll</small>
+        </div>
+        <div class="type-card" onclick="selectShareType('TOP UP E-WALLET')">
+          📱 Top Up E-Wallet
+          <small>DANA, OVO, GoPay, ShopeePay</small>
+        </div>
+        <div class="type-card" onclick="selectShareType('TOKEN PLN')">
+          ⚡ Token Listrik PLN
+          <small>Struk Stroom 20 Digit</small>
+        </div>
+        <div class="type-card" onclick="selectShareType('PULSA / DATA')">
+          📶 Pulsa & Data
+          <small>Isi Ulang Operator</small>
+        </div>
+        <div class="type-card" onclick="selectShareType('PEMBAYARAN TAGIHAN')" style="grid-column: span 2;">
+          🧾 Tagihan PPOB (PDAM / BPJS / WiFi / Cicilan)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PRATINJAU KERTAS STRUK EDC -->
   <div id="previewModal" class="modal-backdrop" onclick="if(event.target===this) closePreviewModal()">
     <div class="sheet-panel">
-      <div class="sheet-handle"></div>
       <div class="sheet-top">
-        <h3>Pratinjau Kertas Struk</h3>
+        <h3>Pratinjau Struk Cetak</h3>
         <button class="close-btn" onclick="closePreviewModal()">✕</button>
       </div>
       <div class="paper-scroll">
         <div id="receiptVisual" class="thermal-sheet"></div>
       </div>
-      <div class="row-2" style="margin-top:8px;">
-        <button class="btn btn-wa" onclick="shareWhatsApp()">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          Kirim WA
-        </button>
-        <button class="btn btn-primary" onclick="printThermalEscPos()">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          CETAK STRUK
-        </button>
+      <div class="row-2" style="margin-top:6px;">
+        <button class="btn btn-wa" onclick="shareWhatsApp()">Kirim WA</button>
+        <button class="btn btn-primary" onclick="printThermalEscPos()">CETAK PRINTER</button>
       </div>
     </div>
   </div>
@@ -619,15 +525,18 @@
   <canvas id="logoCanvas" style="display:none;"></canvas>
 
 <script>
-  let currentBlocks = [];
+  let currentReceiptLines = []; // Array objek: { type: 'center'|'bold_center'|'left'|'kv'|'blank'|'logo', k, v, text }
   let currentPlainText = "";
+  let lastRawOcrText = "";
+  let pendingSelectedType = "TRANSFER BANK";
+  let isOcrRunning = false;
+
   let connectedMac = localStorage.getItem("bt_mac") || "";
   let connectedName = localStorage.getItem("bt_name") || "";
 
   document.addEventListener("deviceready", onDeviceReady, false);
   window.onload = function() {
     loadSettings();
-    addKasirItem("Voucher Data", 1, 25000);
     renderHistory();
     updateDashboardStats();
   };
@@ -644,21 +553,18 @@
     p.requestPermissions([p.BLUETOOTH_CONNECT, p.BLUETOOTH_SCAN, p.ACCESS_FINE_LOCATION, p.READ_EXTERNAL_STORAGE, p.READ_MEDIA_IMAGES], ()=>{}, ()=>{});
   }
 
-  // --- NAVIGASI HALAMAN ---
+  // --- NAVIGASI ---
   function openPage(pageName) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.getElementById('page-' + pageName).classList.add('active');
-
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     const navEl = document.getElementById('nav-' + pageName);
     if (navEl) navEl.classList.add('active');
-
     if (pageName === 'setting') scanPairedPrinters();
     if (pageName === 'history' || pageName === 'home') {
       renderHistory();
       updateDashboardStats();
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function openFormTab(sub) {
@@ -667,7 +573,7 @@
   }
 
   function switchFormSub(sub) {
-    ['pln', 'ppob', 'kasir'].forEach(k => {
+    ['tf', 'pln', 'ppob'].forEach(k => {
       document.getElementById('seg-' + k).classList.toggle('active', k === sub);
       document.getElementById('sub-' + k).style.display = (k === sub) ? 'block' : 'none';
     });
@@ -677,7 +583,7 @@
     document.getElementById('previewModal').classList.remove('open');
   }
 
-  // --- SHARE INTENT & OCR ---
+  // --- TANGKAP SHARE GAMBAR LANGSUNG DARI APLIKASI LAIN ---
   function setupShareIntentListener() {
     if (!window.plugins || !window.plugins.intentShim) return;
     window.plugins.intentShim.getIntent(processIncomingIntent, ()=>{});
@@ -691,351 +597,373 @@
               intent.data;
     if (!uri) return;
 
+    // 1. Langsung buka pop-up pilihan jenis struk sambil OCR berjalan otomatis di latar belakang!
     openPage('ocr');
-    const st = document.getElementById('ocrStatus');
-    st.style.display = 'block';
-    st.innerText = 'Memuat gambar yang dibagikan...';
+    document.getElementById('shareTypeModal').classList.add('open');
+    document.getElementById('shareScanBadge').innerText = '⏳ Memindai teks gambar otomatis...';
 
+    // 2. Baca file gambar dari URI Android secara langsung tanpa perlu upload manual
     window.resolveLocalFileSystemURL(uri, entry => {
       entry.file(file => {
         const reader = new FileReader();
-        reader.onloadend = function() { runOcrOnImage(this.result); };
+        reader.onloadend = function() {
+          executeFastOcr(this.result);
+        };
         reader.readAsDataURL(file);
-      }, () => runOcrOnImage(uri));
-    }, () => runOcrOnImage(uri));
+      }, () => executeFastOcr(uri));
+    }, () => executeFastOcr(uri));
+  }
+
+  function selectShareType(chosenType) {
+    pendingSelectedType = chosenType;
+    document.getElementById('ocrTypeSelect').value = chosenType;
+    document.getElementById('shareTypeModal').classList.remove('open');
+
+    if (!isOcrRunning && lastRawOcrText) {
+      applySmartExtraction(lastRawOcrText, chosenType);
+    }
   }
 
   function handleManualImage(e) {
     const file = e.target.files[0];
     if (!file) return;
+    document.getElementById('shareTypeModal').classList.add('open');
+    document.getElementById('shareScanBadge').innerText = '⏳ Memindai gambar...';
     const reader = new FileReader();
-    reader.onload = ev => runOcrOnImage(ev.target.result);
+    reader.onload = ev => executeFastOcr(ev.target.result);
     reader.readAsDataURL(file);
   }
 
-  async function runOcrOnImage(src) {
-    const img = document.getElementById('ocrImgPreview');
-    const st = document.getElementById('ocrStatus');
-    const box = document.getElementById('ocrRawText');
-
-    img.src = src;
-    img.style.display = 'block';
-    st.style.display = 'block';
-    st.innerText = 'Memindai teks dari gambar (OCR)... Mohon tunggu.';
-    box.value = '';
+  async function executeFastOcr(imageSrc) {
+    isOcrRunning = true;
+    const spinner = document.getElementById('ocrSpinner');
+    spinner.style.display = 'block';
 
     try {
       const worker = await Tesseract.createWorker('ind+eng');
-      const ret = await worker.recognize(src);
+      const ret = await worker.recognize(imageSrc);
       await worker.terminate();
 
-      const lines = ret.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 1);
-      box.value = lines.join('\n');
-      st.innerText = 'Selesai! Tekan "Buat Struk" untuk melihat hasil cetakan.';
+      lastRawOcrText = ret.data.text || "";
+      isOcrRunning = false;
+      spinner.style.display = 'none';
+      document.getElementById('shareScanBadge').innerText = '✅ Gambar selesai dipindai! Pilih jenis struk:';
+
+      // Jika user sudah memilih jenis struk di modal, langsung susun & tampilkan pratinjau!
+      if (!document.getElementById('shareTypeModal').classList.contains('open')) {
+        applySmartExtraction(lastRawOcrText, pendingSelectedType);
+      }
     } catch (err) {
-      st.innerText = 'Gagal membaca gambar: ' + (err.message || err);
+      isOcrRunning = false;
+      spinner.style.display = 'none';
+      alert('Gagal membaca gambar: ' + (err.message || err));
     }
   }
 
-  // --- SMART PARSER OCR ---
-  function generateSmartOCR() {
-    const raw = document.getElementById('ocrRawText').value.trim();
-    if (!raw) return alert('Belum ada teks hasil scan.');
+  function reparseCurrentOcr() {
+    if (lastRawOcrText) {
+      applySmartExtraction(lastRawOcrText, document.getElementById('ocrTypeSelect').value);
+    }
+  }
 
-    const adm = parseInt(document.getElementById('ocr_admin').value || 0, 10);
-    const judul = document.getElementById('ocr_judul').value;
-    const lines = raw.split('\n');
-    const noiseWords = ['kembali', 'bagikan', 'selesai', 'unduh', 'lihat detail', 'bantuan', 'transaksi berhasil', 'pembayaran berhasil', 'berhasil', 'rincian', 'tutup', 'simpan'];
+  // --- EKSTRAKSI CERDAS SESUAI JENIS STRUK & FORMAT RATA TITIK DUA ---
+  function applySmartExtraction(raw, jenis) {
+    const cleanLines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 1);
+    const adm = parseInt(document.getElementById('ocrAdminInput').value || 0, 10);
 
-    let blocks = buildHeaderBlocks(judul, 'TRANSAKSI BERHASIL');
-    let detectedNominal = 0;
-    let detectedToken = "";
-
-    const tokenCandidate = raw.replace(/[\s-]/g, '').match(/\d{20}/);
-    if (tokenCandidate) detectedToken = formatToken20(tokenCandidate[0]);
-
-    lines.forEach(line => {
-      const low = line.toLowerCase();
-      if (noiseWords.some(w => low === w)) return;
-
-      const rpMatch = line.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
-      if (rpMatch) {
-        const num = parseInt(rpMatch[1].replace(/[.,]/g, ''), 10);
-        if (num >= 1000 && num <= 50000000 && num > detectedNominal) {
-          detectedNominal = num;
-        }
+    // Cari nominal Rupiah terbesar
+    let nominal = 0;
+    cleanLines.forEach(l => {
+      const m = l.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
+      if (m) {
+        const val = parseInt(m[1].replace(/[.,]/g, ''), 10);
+        if (val >= 1000 && val <= 100000000 && val > nominal) nominal = val;
       }
-
-      if (line.includes(':')) {
-        const idx = line.indexOf(':');
-        const k = line.slice(0, idx).trim();
-        const v = line.slice(idx + 1).trim();
-        if (k && v && k.length <= 18) {
-          blocks.push({ type: 'kv', k: k, v: v });
-          return;
-        }
-      }
-      blocks.push({ type: 'text', text: line });
     });
 
-    if (detectedToken) {
-      blocks.push({ type: 'line' });
-      blocks.push({ type: 'center', text: 'STROOM / TOKEN LISTRIK:' });
-      blocks.push({ type: 'big', text: detectedToken });
-    }
+    // Cari nomor rekening / HP (9 - 16 digit)
+    const numMatch = raw.replace(/[-]/g, '').match(/\b\d{9,16}\b/);
+    const nomorTujuan = numMatch ? numMatch[0] : '-';
 
-    const totalAkhir = detectedNominal > 0 ? (detectedNominal + adm) : 0;
-    if (detectedNominal > 0) {
-      blocks.push({ type: 'line' });
-      blocks.push({ type: 'kv', k: 'Nominal', v: rp(detectedNominal) });
-      if (adm > 0) blocks.push({ type: 'kv', k: 'Biaya Admin', v: rp(adm) });
-      blocks.push({ type: 'line' });
-      blocks.push({ type: 'kv_bold', k: 'TOTAL BAYAR', v: rp(totalAkhir) });
-    }
-
-    blocks = blocks.concat(buildFooterBlocks());
-    renderReceipt(blocks, judul, totalAkhir);
-  }
-
-  function autoFillToForm() {
-    const raw = document.getElementById('ocrRawText').value.trim();
-    if (!raw) return alert('Belum ada teks hasil scan.');
+    // Cari 20 digit token PLN
     const tokenMatch = raw.replace(/[\s-]/g, '').match(/\d{20}/);
-    const idMatch = raw.match(/\b\d{10,16}\b/);
-    const rpMatch = raw.match(/(?:rp\.?\s*)([\d.,]{4,})/i);
-    const nom = rpMatch ? parseInt(rpMatch[1].replace(/[.,]/g, ''), 10) : 50000;
 
-    if (tokenMatch) {
-      document.getElementById('pln_token').value = tokenMatch[0];
-      if (idMatch) document.getElementById('pln_idpel').value = idMatch[0];
-      document.getElementById('pln_nominal').value = nom;
-      openFormTab('pln');
+    // Cari nama bank populer
+    const bankMatch = raw.toUpperCase().match(/\b(BRI|BCA|BNI|MANDIRI|BSI|CIMB|DANAMON|PERMATA|BTN|DANA|OVO|GOPAY|SHOPEEPAY|SEABANK)\b/);
+    const bankNama = bankMatch ? bankMatch[1] : 'BANK / E-WALLET';
+
+    // Cari nama penerima / pengirim (huruf kapital 2-4 kata yang bukan kata sistem)
+    const blacklist = ['TRANSAKSI', 'BERHASIL', 'TRANSFER', 'PEMBAYARAN', 'TOTAL', 'NOMINAL', 'BIAYA', 'ADMIN', 'SUMBER', 'DANA', 'REKENING', 'TUJUAN', 'DETAIL', 'RINCIAN', 'WAKTU', 'TANGGAL', 'STATUS', 'SUKSES', 'SELESAI', 'BAGIKAN', 'KEMBALI'];
+    const nameCandidates = cleanLines.filter(l => {
+      const up = l.toUpperCase();
+      if (/\d/.test(up) || up.length < 4 || up.length > 28) return false;
+      if (!/^[A-Z\s.,']+$/.test(up)) return false;
+      return !blacklist.some(b => up.includes(b));
+    });
+
+    const penerima = nameCandidates[0] ? nameCandidates[0].toUpperCase() : '-';
+    const pengirim = nameCandidates[1] ? nameCandidates[1].toUpperCase() : '';
+
+    // Isi baris-baris editor agar pengguna bisa cek/edit jika ada salah baca
+    const editor = document.getElementById('ocrRowsEditor');
+    editor.innerHTML = '';
+
+    let rows = [];
+    if (jenis === 'TRANSFER BANK' || jenis === 'TOP UP E-WALLET') {
+      rows.push(['TRANSAKSI', jenis]);
+      rows.push(['BANK TUJUAN', bankNama]);
+      rows.push(['NO REKENING', nomorTujuan]);
+      rows.push(['PENERIMA', penerima]);
+      if (pengirim) rows.push(['PENGIRIM', pengirim]);
+      rows.push(['JUMLAH', rpFormat(nominal)]);
+      if (adm > 0) rows.push(['ADMIN', rpFormat(adm)]);
+      rows.push(['TOTAL', rpFormat(nominal + adm)]);
+      rows.push(['STATUS', 'SUKSES']);
+    } else if (jenis === 'TOKEN PLN') {
+      rows.push(['TRANSAKSI', 'TOKEN LISTRIK PLN']);
+      rows.push(['IDPEL / METER', nomorTujuan]);
+      rows.push(['NAMA', penerima]);
+      rows.push(['NOMINAL', rpFormat(nominal)]);
+      if (adm > 0) rows.push(['ADMIN', rpFormat(adm)]);
+      rows.push(['TOTAL', rpFormat(nominal + adm)]);
+      rows.push(['TOKEN', tokenMatch ? formatToken20(tokenMatch[0]) : '-']);
+      rows.push(['STATUS', 'SUKSES']);
     } else {
-      if (idMatch) document.getElementById('ppob_id').value = idMatch[0];
-      document.getElementById('ppob_tagihan').value = nom;
-      openFormTab('ppob');
+      rows.push(['TRANSAKSI', jenis]);
+      rows.push(['NO TUJUAN', nomorTujuan]);
+      if (penerima !== '-') rows.push(['NAMA', penerima]);
+      rows.push(['JUMLAH', rpFormat(nominal)]);
+      if (adm > 0) rows.push(['ADMIN', rpFormat(adm)]);
+      rows.push(['TOTAL', rpFormat(nominal + adm)]);
+      rows.push(['STATUS', 'SUKSES']);
     }
+
+    rows.forEach(r => addOcrEditorRow(r[0], r[1]));
+    buildReceiptFromEditor(nominal + adm);
   }
 
-  // --- GENERATOR STRUK ---
-  function getWidth() { return parseInt(localStorage.getItem('cfg_lebar') || '32', 10); }
-  function rp(n) { return 'Rp ' + (parseInt(n || 0, 10)).toLocaleString('id-ID'); }
-  function formatToken20(raw) { return raw.replace(/\D/g, '').match(/.{1,4}/g)?.join('-') || raw; }
-
-  function buildHeaderBlocks(title, statusText) {
-    const nama = (localStorage.getItem('cfg_nama') || 'HESA JAYA CELL').toUpperCase();
-    const alamat = localStorage.getItem('cfg_alamat') || '';
-    const now = new Date();
-    const tgl = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
-    const ref = 'TRX-' + now.getTime().toString().slice(-8);
-
-    let b = [];
-    if (localStorage.getItem('cfg_logo')) b.push({ type: 'logo' });
-    b.push({ type: 'big', text: nama });
-    if (alamat) b.push({ type: 'center', text: alamat });
-    b.push({ type: 'line' });
-    b.push({ type: 'bold_center', text: title });
-    if (statusText) b.push({ type: 'center', text: '[ ' + statusText + ' ]' });
-    b.push({ type: 'line' });
-    b.push({ type: 'kv', k: 'Waktu', v: tgl });
-    b.push({ type: 'kv', k: 'No. Ref', v: ref });
-    b.push({ type: 'line' });
-    return b;
+  function addOcrEditorRow(k = '', v = '') {
+    const editor = document.getElementById('ocrRowsEditor');
+    const div = document.createElement('div');
+    div.className = 'kv-edit-row';
+    div.innerHTML = `
+      <input type="text" placeholder="LABEL" value="${k}" class="ed-k" />
+      <input type="text" placeholder="ISI DATA" value="${v}" class="ed-v" />
+      <button class="btn-sm-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    editor.appendChild(div);
   }
 
-  function buildFooterBlocks() {
-    const footer = localStorage.getItem('cfg_footer') || 'Terima kasih atas kunjungan Anda.';
-    return [{ type: 'line' }, { type: 'center', text: footer }];
+  function buildReceiptFromEditor(amountOverride = 0) {
+    const rows = document.querySelectorAll('#ocrRowsEditor .kv-edit-row');
+    let kvPairs = [];
+    rows.forEach(r => {
+      const k = r.querySelector('.ed-k').value.trim().toUpperCase();
+      const v = r.querySelector('.ed-v').value.trim().toUpperCase();
+      if (k || v) kvPairs.push({ k, v });
+    });
+    if (kvPairs.length === 0) return alert('Isi rincian baris struk terlebih dahulu.');
+
+    const jenis = document.getElementById('ocrTypeSelect').value;
+    compileEdcReceipt(kvPairs, jenis, amountOverride);
+  }
+
+  // --- GENERATOR FORM MANUAL ---
+  function generateTransfer() {
+    const bank = document.getElementById('tf_bank').value.trim().toUpperCase() || 'BRI';
+    const rek = document.getElementById('tf_rek').value.trim() || '-';
+    const pen = document.getElementById('tf_penerima').value.trim().toUpperCase() || '-';
+    const peng = document.getElementById('tf_pengirim').value.trim().toUpperCase();
+    const jml = parseInt(document.getElementById('tf_jumlah').value || 0, 10);
+    const adm = parseInt(document.getElementById('tf_admin').value || 0, 10);
+    const total = jml + adm;
+
+    let pairs = [
+      { k: 'TRANSAKSI', v: 'TRANSFER BANK' },
+      { k: 'BANK TUJUAN', v: bank },
+      { k: 'NO REKENING', v: rek },
+      { k: 'PENERIMA', v: pen }
+    ];
+    if (peng) pairs.push({ k: 'PENGIRIM', v: peng });
+    pairs.push({ k: 'JUMLAH', v: rpFormat(jml) });
+    if (adm > 0) pairs.push({ k: 'ADMIN', v: rpFormat(adm) });
+    pairs.push({ k: 'TOTAL', v: rpFormat(total) });
+    pairs.push({ k: 'STATUS', v: 'SUKSES' });
+
+    compileEdcReceipt(pairs, 'TRANSFER ' + bank, total);
   }
 
   function generatePLN() {
     const meter = document.getElementById('pln_meter').value.trim();
     const idpel = document.getElementById('pln_idpel').value.trim();
     const nama = document.getElementById('pln_nama').value.trim().toUpperCase() || '-';
-    const daya = document.getElementById('pln_daya').value.trim();
+    const daya = document.getElementById('pln_daya').value.trim().toUpperCase();
     const kwh = document.getElementById('pln_kwh').value.trim();
     const nom = parseInt(document.getElementById('pln_nominal').value || 0, 10);
     const adm = parseInt(document.getElementById('pln_admin').value || 0, 10);
-    const token = formatToken20(document.getElementById('pln_token').value.trim()) || '0000-0000-0000-0000-0000';
+    const token = formatToken20(document.getElementById('pln_token').value.trim()) || '-';
     const total = nom + adm;
 
-    let b = buildHeaderBlocks('STRUK TOKEN LISTRIK PLN', 'BERHASIL');
-    if (meter) b.push({ type: 'kv', k: 'No. Meter', v: meter });
-    if (idpel) b.push({ type: 'kv', k: 'IDPEL', v: idpel });
-    b.push({ type: 'kv', k: 'Nama', v: nama });
-    b.push({ type: 'kv', k: 'Tarif/Daya', v: daya });
-    if (kwh) b.push({ type: 'kv', k: 'Jml kWh', v: kwh });
-    b.push({ type: 'kv', k: 'Nominal', v: rp(nom) });
-    b.push({ type: 'kv', k: 'Biaya Admin', v: rp(adm) });
-    b.push({ type: 'line' });
-    b.push({ type: 'kv_bold', k: 'TOTAL BAYAR', v: rp(total) });
-    b.push({ type: 'line' });
-    b.push({ type: 'center', text: 'STROOM / TOKEN:' });
-    b.push({ type: 'big', text: token });
-    b = b.concat(buildFooterBlocks());
+    let pairs = [{ k: 'TRANSAKSI', v: 'TOKEN PLN' }];
+    if (meter) pairs.push({ k: 'NO METER', v: meter });
+    if (idpel) pairs.push({ k: 'IDPEL', v: idpel });
+    pairs.push({ k: 'NAMA', v: nama });
+    pairs.push({ k: 'TARIF/DAYA', v: daya });
+    if (kwh) pairs.push({ k: 'JML KWH', v: kwh });
+    pairs.push({ k: 'NOMINAL', v: rpFormat(nom) });
+    if (adm > 0) pairs.push({ k: 'ADMIN', v: rpFormat(adm) });
+    pairs.push({ k: 'TOTAL', v: rpFormat(total) });
+    pairs.push({ k: 'TOKEN', v: token });
+    pairs.push({ k: 'STATUS', v: 'SUKSES' });
 
-    renderReceipt(b, 'Token PLN - ' + nama, total);
+    compileEdcReceipt(pairs, 'TOKEN PLN - ' + nama, total);
   }
 
   function generatePPOB() {
-    const jenis = document.getElementById('ppob_jenis').value;
+    const jenis = document.getElementById('ppob_jenis').value.trim().toUpperCase() || 'PEMBAYARAN';
     const id = document.getElementById('ppob_id').value.trim() || '-';
-    const periode = document.getElementById('ppob_periode').value.trim().toUpperCase();
-    const nama = document.getElementById('ppob_nama').value.trim().toUpperCase() || '-';
-    const tagihan = parseInt(document.getElementById('ppob_tagihan').value || 0, 10);
+    const prod = document.getElementById('ppob_produk').value.trim().toUpperCase();
+    const nama = document.getElementById('ppob_nama').value.trim().toUpperCase();
+    const nom = parseInt(document.getElementById('ppob_nominal').value || 0, 10);
     const adm = parseInt(document.getElementById('ppob_admin').value || 0, 10);
-    const ket = document.getElementById('ppob_ket').value.trim();
-    const total = tagihan + adm;
+    const total = nom + adm;
 
-    let b = buildHeaderBlocks(jenis, 'TRANSAKSI SUKSES');
-    b.push({ type: 'kv', k: 'Tujuan/ID', v: id });
-    b.push({ type: 'kv', k: 'Nama', v: nama });
-    if (periode) b.push({ type: 'kv', k: 'Keterangan', v: periode });
-    if (ket) b.push({ type: 'kv', k: 'SN / Ref', v: ket });
-    b.push({ type: 'kv', k: 'Nominal', v: rp(tagihan) });
-    b.push({ type: 'kv', k: 'Biaya Admin', v: rp(adm) });
-    b.push({ type: 'line' });
-    b.push({ type: 'kv_bold', k: 'TOTAL BAYAR', v: rp(total) });
-    b = b.concat(buildFooterBlocks());
+    let pairs = [
+      { k: 'TRANSAKSI', v: jenis },
+      { k: 'NO TUJUAN', v: id }
+    ];
+    if (prod) pairs.push({ k: 'PRODUK', v: prod });
+    if (nama) pairs.push({ k: 'NAMA', v: nama });
+    pairs.push({ k: 'JUMLAH', v: rpFormat(nom) });
+    if (adm > 0) pairs.push({ k: 'ADMIN', v: rpFormat(adm) });
+    pairs.push({ k: 'TOTAL', v: rpFormat(total) });
+    pairs.push({ k: 'STATUS', v: 'SUKSES' });
 
-    renderReceipt(b, jenis + ' - ' + nama, total);
+    compileEdcReceipt(pairs, jenis, total);
   }
 
-  function addKasirItem(nama = '', qty = 1, harga = '') {
-    const c = document.getElementById('kasir-items');
-    const div = document.createElement('div');
-    div.className = 'kasir-row';
-    div.innerHTML = `
-      <input type="text" placeholder="Item" value="${nama}" class="k-nama" />
-      <input type="number" placeholder="Qty" value="${qty}" class="k-qty" />
-      <input type="number" placeholder="Harga" value="${harga}" class="k-harga" />
-      <button class="btn-sm-danger" onclick="this.parentElement.remove()">✕</button>
-    `;
-    c.appendChild(div);
-  }
+  // --- MESIN PERATA TITIK DUA LURUS VERTIKAL (PERSIS CONTOH) ---
+  function rpFormat(n) { return 'RP ' + (parseInt(n || 0, 10)).toLocaleString('id-ID'); }
+  function formatToken20(raw) { return raw.replace(/\D/g, '').match(/.{1,4}/g)?.join('-') || raw; }
+  function getWidth() { return parseInt(localStorage.getItem('cfg_lebar') || '32', 10); }
 
-  function generateKasir() {
-    const pembeli = document.getElementById('kasir_pembeli').value.trim();
-    const bayar = parseInt(document.getElementById('kasir_bayar').value || 0, 10);
-    const catatan = document.getElementById('kasir_catatan').value.trim();
-    const rows = document.querySelectorAll('#kasir-items .kasir-row');
-
-    let b = buildHeaderBlocks('NOTA PENJUALAN', catatan || 'LUNAS');
-    if (pembeli) b.push({ type: 'kv', k: 'Pelanggan', v: pembeli });
-
-    let total = 0;
-    rows.forEach(r => {
-      const n = r.querySelector('.k-nama').value.trim();
-      const q = parseInt(r.querySelector('.k-qty').value || 0, 10);
-      const h = parseInt(r.querySelector('.k-harga').value || 0, 10);
-      if (n && q > 0) {
-        const sub = q * h;
-        total += sub;
-        b.push({ type: 'bold', text: n });
-        b.push({ type: 'kv', k: `  ${q} x ${h.toLocaleString('id-ID')}`, v: rp(sub) });
-      }
-    });
-
-    b.push({ type: 'line' });
-    b.push({ type: 'kv_bold', k: 'TOTAL', v: rp(total) });
-    if (bayar > 0) {
-      b.push({ type: 'kv', k: 'Tunai', v: rp(bayar) });
-      b.push({ type: 'kv', k: 'Kembali', v: rp(Math.max(0, bayar - total)) });
+  function padColonLine(label, value, colPos, maxWidth) {
+    const lbl = label.padEnd(colPos, ' ');
+    const full = lbl + ': ' + value;
+    // Jika kepanjangan di kertas 58mm, bungkus nilai ke baris berikutnya dengan indentasi lurus
+    if (full.length <= maxWidth) return full;
+    const avail = maxWidth - (colPos + 2);
+    if (avail <= 4) return lbl + ':\n  ' + value;
+    let out = lbl + ': ' + value.slice(0, avail);
+    let rest = value.slice(avail);
+    while (rest.length > 0) {
+      out += '\n' + ' '.repeat(colPos + 2) + rest.slice(0, avail);
+      rest = rest.slice(avail);
     }
-    b = b.concat(buildFooterBlocks());
-
-    renderReceipt(b, 'Nota Kasir - ' + rp(total), total);
+    return out;
   }
 
-  // --- RENDER KERTAS STRUK DALAM MODAL ---
-  function formatKVPlain(k, v, w) {
-    const sp = w - k.length - v.length;
-    if (sp >= 1) return k + ' '.repeat(sp) + v;
-    return k + '\n' + ' '.repeat(Math.max(0, w - v.length)) + v;
-  }
-
-  function renderReceipt(blocks, summaryTitle, amount = 0, skipSave = false) {
-    currentBlocks = blocks;
+  function compileEdcReceipt(kvPairs, summaryTitle, amount = 0) {
     const w = getWidth();
-    const visualEl = document.getElementById('receiptVisual');
-    visualEl.innerHTML = '';
-    let plainLines = [];
+    const namaKonter = (localStorage.getItem('cfg_nama') || 'HESA JAYA CELL').toUpperCase();
+    const lokasiKonter = (localStorage.getItem('cfg_alamat') || 'SOGE - PANIMBANG').toUpperCase();
+    const footerText = (localStorage.getItem('cfg_footer') || 'TERIMA KASIH').toUpperCase();
 
-    blocks.forEach(blk => {
-      if (blk.type === 'logo') {
-        const logoData = localStorage.getItem('cfg_logo');
-        if (logoData) {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mi = String(now.getMinutes()).padStart(2, '0');
+    const waktuStr = `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+
+    const tidHex = Math.floor(0x100000 + Math.random() * 0xEFFFFF).toString(16).toUpperCase();
+    const noRef = now.getTime().toString().slice(-7);
+
+    // Hitung posisi kolom titik dua (:) terpanjang agar semua titik dua sejajar lurus!
+    const allLabels = ['TID TERMINAL', 'NO REF', ...kvPairs.map(p => p.k)];
+    const maxLabelLen = Math.min(14, Math.max(...allLabels.map(l => l.length)) + 1);
+
+    let lines = [];
+    if (localStorage.getItem('cfg_logo')) lines.push({ type: 'logo' });
+    lines.push({ type: 'bold_center', text: namaKonter });
+    if (lokasiKonter) lines.push({ type: 'center', text: lokasiKonter });
+    lines.push({ type: 'blank' });
+    lines.push({ type: 'bold_center', text: 'BUKTI TRANSAKSI' });
+    lines.push({ type: 'left', text: waktuStr });
+    lines.push({ type: 'left', text: padColonLine('TID TERMINAL', tidHex, maxLabelLen, w) });
+    lines.push({ type: 'left', text: padColonLine('NO REF', noRef, maxLabelLen, w) });
+    lines.push({ type: 'blank' });
+
+    kvPairs.forEach(p => {
+      const formatted = padColonLine(p.k, p.v, maxLabelLen, w);
+      lines.push({ type: (p.k === 'TOTAL' || p.k === 'TOKEN') ? 'bold_left' : 'left', text: formatted });
+    });
+
+    lines.push({ type: 'blank' });
+    lines.push({ type: 'center', text: footerText });
+
+    renderEdcVisual(lines);
+    saveToHistory(summaryTitle, lines, amount);
+    renderHistory();
+    updateDashboardStats();
+  }
+
+  function renderEdcVisual(lines) {
+    currentReceiptLines = lines;
+    const box = document.getElementById('receiptVisual');
+    box.innerHTML = '';
+    let plain = [];
+
+    lines.forEach(ln => {
+      if (ln.type === 'logo') {
+        const logo = localStorage.getItem('cfg_logo');
+        if (logo) {
           const img = document.createElement('img');
-          img.src = logoData;
+          img.src = logo;
           img.className = 'r-logo';
-          visualEl.appendChild(img);
+          box.appendChild(img);
         }
-      } else if (blk.type === 'line') {
-        const dash = '-'.repeat(w);
-        visualEl.appendChild(document.createTextNode(dash + '\n'));
-        plainLines.push(dash);
-      } else if (blk.type === 'big') {
-        const span = document.createElement('span');
-        span.className = 'r-center r-big';
-        span.innerText = blk.text;
-        visualEl.appendChild(span);
-        plainLines.push(blk.text);
-      } else if (blk.type === 'bold_center') {
-        const span = document.createElement('span');
-        span.className = 'r-center r-bold';
-        span.innerText = blk.text;
-        visualEl.appendChild(span);
-        plainLines.push(blk.text);
-      } else if (blk.type === 'center') {
-        const span = document.createElement('span');
-        span.className = 'r-center';
-        span.innerText = blk.text;
-        visualEl.appendChild(span);
-        plainLines.push(blk.text);
-      } else if (blk.type === 'bold') {
-        const span = document.createElement('span');
-        span.className = 'r-bold';
-        span.innerText = blk.text + '\n';
-        visualEl.appendChild(span);
-        plainLines.push(blk.text);
-      } else if (blk.type === 'kv' || blk.type === 'kv_bold') {
-        const lineStr = formatKVPlain(blk.k, blk.v, w);
-        if (blk.type === 'kv_bold') {
-          const span = document.createElement('span');
-          span.className = 'r-bold';
-          span.innerText = lineStr + '\n';
-          visualEl.appendChild(span);
-        } else {
-          visualEl.appendChild(document.createTextNode(lineStr + '\n'));
-        }
-        plainLines.push(lineStr);
+      } else if (ln.type === 'blank') {
+        box.appendChild(document.createTextNode('\n'));
+        plain.push('');
+      } else if (ln.type === 'bold_center') {
+        const sp = document.createElement('span');
+        sp.className = 'r-center r-bold';
+        sp.innerText = ln.text;
+        box.appendChild(sp);
+        plain.push(ln.text);
+      } else if (ln.type === 'center') {
+        const sp = document.createElement('span');
+        sp.className = 'r-center';
+        sp.innerText = ln.text;
+        box.appendChild(sp);
+        plain.push(ln.text);
+      } else if (ln.type === 'bold_left') {
+        const sp = document.createElement('span');
+        sp.className = 'r-bold';
+        sp.innerText = ln.text + '\n';
+        box.appendChild(sp);
+        plain.push(ln.text);
       } else {
-        visualEl.appendChild(document.createTextNode(blk.text + '\n'));
-        plainLines.push(blk.text);
+        box.appendChild(document.createTextNode(ln.text + '\n'));
+        plain.push(ln.text);
       }
     });
 
-    currentPlainText = plainLines.join('\n');
+    currentPlainText = plain.join('\n');
     document.getElementById('previewModal').classList.add('open');
-
-    if (!skipSave && summaryTitle) {
-      saveToHistory(summaryTitle, blocks, amount);
-      renderHistory();
-      updateDashboardStats();
-    }
   }
 
-  // --- RIWAYAT & STATISTIK BERANDA ---
-  function saveToHistory(title, blocks, amount) {
+  // --- RIWAYAT & STATISTIK ---
+  function saveToHistory(title, lines, amount) {
     let list = JSON.parse(localStorage.getItem('trx_history') || '[]');
-    const todayKey = new Date().toLocaleDateString('id-ID');
     list.unshift({
-      id: Date.now(),
       title: title,
       amount: amount || 0,
-      dateKey: todayKey,
+      dateKey: new Date().toLocaleDateString('id-ID'),
       time: new Date().toLocaleString('id-ID'),
-      blocks: blocks
+      lines: lines
     });
     if (list.length > 40) list = list.slice(0, 40);
     localStorage.setItem('trx_history', JSON.stringify(list));
@@ -1043,12 +971,11 @@
 
   function updateDashboardStats() {
     const list = JSON.parse(localStorage.getItem('trx_history') || '[]');
-    const todayKey = new Date().toLocaleDateString('id-ID');
-    const todayItems = list.filter(item => item.dateKey === todayKey);
-    const sumOmzet = todayItems.reduce((acc, cur) => acc + (cur.amount || 0), 0);
-
-    document.getElementById('statOmzet').innerText = rp(sumOmzet);
-    document.getElementById('statCount').innerText = todayItems.length + ' Struk';
+    const today = new Date().toLocaleDateString('id-ID');
+    const todayList = list.filter(i => i.dateKey === today);
+    const sum = todayList.reduce((a, b) => a + (b.amount || 0), 0);
+    document.getElementById('statOmzet').innerText = rpFormat(sum);
+    document.getElementById('statCount').innerText = todayList.length + ' STRUK';
   }
 
   function renderHistory() {
@@ -1057,38 +984,32 @@
     const homeBox = document.getElementById('homeRecentList');
 
     if (list.length === 0) {
-      const emptyHtml = '<div class="card" style="text-align:center; color:var(--text-secondary); font-size:12px;">Belum ada riwayat struk tercetak.</div>';
-      fullBox.innerHTML = emptyHtml;
-      homeBox.innerHTML = emptyHtml;
+      const empty = '<div class="card" style="text-align:center; color:var(--muted); font-size:12px;">Belum ada riwayat struk tercetak.</div>';
+      fullBox.innerHTML = empty;
+      homeBox.innerHTML = empty;
       return;
     }
 
-    const buildTile = (item, idx) => `
+    const tileHtml = (item, idx) => `
       <div class="list-tile">
-        <div class="tile-left">
-          <div class="tile-badge">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          </div>
-          <div>
-            <span class="tile-title">${item.title}</span>
-            <span class="tile-sub">${item.time}</span>
-          </div>
+        <div>
+          <span class="tile-title">${item.title}</span>
+          <span class="tile-sub">${item.time}</span>
         </div>
-        <button class="btn btn-primary" style="width:auto; padding:8px 13px; font-size:12px;" onclick="reopenHistory(${idx})">Cetak</button>
+        <button class="btn btn-primary" style="width:auto; padding:7px 12px; font-size:12px;" onclick="reopenHistory(${idx})">Cetak</button>
       </div>
     `;
-
-    fullBox.innerHTML = list.map((item, i) => buildTile(item, i)).join('');
-    homeBox.innerHTML = list.slice(0, 4).map((item, i) => buildTile(item, i)).join('');
+    fullBox.innerHTML = list.map((it, i) => tileHtml(it, i)).join('');
+    homeBox.innerHTML = list.slice(0, 4).map((it, i) => tileHtml(it, i)).join('');
   }
 
   function reopenHistory(idx) {
     const list = JSON.parse(localStorage.getItem('trx_history') || '[]');
-    if (list[idx]) renderReceipt(list[idx].blocks, null, 0, true);
+    if (list[idx]) renderEdcVisual(list[idx].lines);
   }
 
   function clearHistory() {
-    if (confirm('Hapus seluruh riwayat transaksi?')) {
+    if (confirm('Hapus semua riwayat cetak?')) {
       localStorage.removeItem('trx_history');
       renderHistory();
       updateDashboardStats();
@@ -1100,9 +1021,9 @@
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function(ev) {
+    reader.onload = ev => {
       const img = new Image();
-      img.onload = function() {
+      img.onload = () => {
         const canvas = document.getElementById('logoCanvas');
         const targetW = 240;
         const targetH = Math.round(img.height * (targetW / img.width));
@@ -1127,10 +1048,12 @@
 
   function loadSettings() {
     document.getElementById('cfg_nama').value = localStorage.getItem('cfg_nama') || 'HESA JAYA CELL';
-    document.getElementById('cfg_alamat').value = localStorage.getItem('cfg_alamat') || 'Melayani Pulsa, Token PLN, Transfer & PPOB';
-    document.getElementById('cfg_footer').value = localStorage.getItem('cfg_footer') || 'Terima kasih telah bertransaksi.\nSimpan struk ini sebagai bukti sah.';
+    document.getElementById('cfg_alamat').value = localStorage.getItem('cfg_alamat') || 'SOGE - PANIMBANG';
+    document.getElementById('cfg_footer').value = localStorage.getItem('cfg_footer') || 'TERIMA KASIH';
     document.getElementById('cfg_lebar').value = localStorage.getItem('cfg_lebar') || '32';
-    document.getElementById('headerTitle').innerText = document.getElementById('cfg_nama').value;
+
+    document.getElementById('headerTitle').innerText = document.getElementById('cfg_nama').value.toUpperCase();
+    document.getElementById('headerSub').innerText = document.getElementById('cfg_alamat').value.toUpperCase();
 
     const logo = localStorage.getItem('cfg_logo');
     const prev = document.getElementById('settingLogoPreview');
@@ -1160,7 +1083,7 @@
     window.open("https://wa.me/?text=" + encoded, "_system");
   }
 
-  // --- BLUETOOTH & ESC/POS ---
+  // --- BLUETOOTH & CETAK ESC/POS ---
   function scanPairedPrinters() {
     const listDiv = document.getElementById('printerList');
     if (!window.bluetoothSerial) {
@@ -1170,7 +1093,7 @@
     listDiv.innerHTML = '<small>Memuat daftar printer...</small>';
     bluetoothSerial.list(devices => {
       if (!devices || devices.length === 0) {
-        listDiv.innerHTML = '<small>Tidak ada printer terpasang. Pairing dulu printer di Bluetooth HP.</small>';
+        listDiv.innerHTML = '<small>Tidak ada printer terpasang. Pairing printer di pengaturan Bluetooth HP dulu.</small>';
         return;
       }
       listDiv.innerHTML = '';
@@ -1181,7 +1104,7 @@
         div.className = 'list-tile';
         div.innerHTML = `
           <div><span class="tile-title">${name}</span><span class="tile-sub">${mac}</span></div>
-          <button class="btn btn-primary" style="width:auto; padding:8px 13px; font-size:12px;" onclick="connectPrinter('${mac}', '${name.replace(/'/g, "")}', false)">Hubungkan</button>
+          <button class="btn btn-primary" style="width:auto; padding:7px 12px; font-size:12px;" onclick="connectPrinter('${mac}', '${name.replace(/'/g, "")}', false)">Hubungkan</button>
         `;
         listDiv.appendChild(div);
       });
@@ -1211,12 +1134,12 @@
   }
 
   function printThermalEscPos() {
-    if (!currentBlocks || currentBlocks.length === 0) return;
+    if (!currentReceiptLines || currentReceiptLines.length === 0) return;
     if (!window.bluetoothSerial) return alert('Fitur cetak hanya aktif di aplikasi Android.');
 
-    bluetoothSerial.isConnected(() => sendEscPosFormatted(), () => {
+    bluetoothSerial.isConnected(() => sendEscPosToPrinter(), () => {
       if (connectedMac) {
-        bluetoothSerial.connect(connectedMac, sendEscPosFormatted, () => {
+        bluetoothSerial.connect(connectedMac, sendEscPosToPrinter, () => {
           closePreviewModal();
           alert('Printer belum terhubung. Pilih printer di Pengaturan.');
           openPage('setting');
@@ -1229,34 +1152,25 @@
     });
   }
 
-  function sendEscPosFormatted() {
-    const w = getWidth();
+  function sendEscPosToPrinter() {
     const INIT = '\x1B\x40';
     const ALIGN_LEFT = '\x1B\x61\x00';
     const ALIGN_CENTER = '\x1B\x61\x01';
     const BOLD_ON = '\x1B\x45\x01';
     const BOLD_OFF = '\x1B\x45\x00';
-    const SIZE_NORMAL = '\x1D\x21\x00';
-    const SIZE_TALL_BOLD = '\x1D\x21\x01';
 
     let esc = INIT;
-    currentBlocks.forEach(blk => {
-      if (blk.type === 'line') {
-        esc += ALIGN_LEFT + SIZE_NORMAL + BOLD_OFF + '-'.repeat(w) + '\n';
-      } else if (blk.type === 'big') {
-        esc += ALIGN_CENTER + BOLD_ON + SIZE_TALL_BOLD + blk.text + '\n' + SIZE_NORMAL + BOLD_OFF;
-      } else if (blk.type === 'bold_center') {
-        esc += ALIGN_CENTER + BOLD_ON + SIZE_NORMAL + blk.text + '\n' + BOLD_OFF;
-      } else if (blk.type === 'center') {
-        esc += ALIGN_CENTER + SIZE_NORMAL + BOLD_OFF + blk.text + '\n';
-      } else if (blk.type === 'bold') {
-        esc += ALIGN_LEFT + BOLD_ON + blk.text + '\n' + BOLD_OFF;
-      } else if (blk.type === 'kv_bold') {
-        esc += ALIGN_LEFT + BOLD_ON + formatKVPlain(blk.k, blk.v, w) + '\n' + BOLD_OFF;
-      } else if (blk.type === 'kv') {
-        esc += ALIGN_LEFT + BOLD_OFF + formatKVPlain(blk.k, blk.v, w) + '\n';
-      } else if (blk.type === 'text') {
-        esc += ALIGN_LEFT + BOLD_OFF + blk.text + '\n';
+    currentReceiptLines.forEach(ln => {
+      if (ln.type === 'blank') {
+        esc += '\n';
+      } else if (ln.type === 'bold_center') {
+        esc += ALIGN_CENTER + BOLD_ON + ln.text + '\n' + BOLD_OFF;
+      } else if (ln.type === 'center') {
+        esc += ALIGN_CENTER + BOLD_OFF + ln.text + '\n';
+      } else if (ln.type === 'bold_left') {
+        esc += ALIGN_LEFT + BOLD_ON + ln.text + '\n' + BOLD_OFF;
+      } else if (ln.type === 'left') {
+        esc += ALIGN_LEFT + BOLD_OFF + ln.text + '\n';
       }
     });
     esc += '\n\n\n';
@@ -1265,7 +1179,7 @@
     if (logoData) {
       buildEscPosLogoBytes(logoData, logoBytes => {
         bluetoothSerial.write(logoBytes, () => {
-          bluetoothSerial.write(esc, () => alert('Struk & Logo berhasil dicetak!'), err => alert('Gagal cetak teks: ' + err));
+          bluetoothSerial.write(esc, () => alert('Struk berhasil dicetak!'), err => alert('Gagal cetak teks: ' + err));
         }, () => {
           bluetoothSerial.write(esc, () => alert('Struk berhasil dicetak!'), err => alert('Gagal cetak: ' + err));
         });
