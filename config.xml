@@ -1,19 +1,24 @@
 <?xml version='1.0' encoding='utf-8'?>
-<widget id="com.mandiri.strukbt" version="1.1.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0" xmlns:android="http://schemas.android.com/apk/res/android">
-    <name>StrukKu BT</name>
-    <description>Aplikasi Cetak Struk Bluetooth Mandiri Tanpa Kuota</description>
+<widget id="com.mandiri.strukbt" version="2.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0" xmlns:android="http://schemas.android.com/apk/res/android">
+    <name>TRF BT Pro</name>
+    <description>Aplikasi Cetak Struk Thermal Bluetooth EDC, PLN &amp; Tagihan Tanpa Kuota</description>
     <author email="admin@lokal.id">Mandiri</author>
     <content src="index.html" />
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
+    <allow-intent href="whatsapp:*" />
     <platform name="android">
         <preference name="AndroidMinSdkVersion" value="24" />
         <preference name="AndroidTargetSdkVersion" value="34" />
+        <preference name="StatusBarBackgroundColor" value="#1e3a8a" />
         <config-file parent="/manifest" target="AndroidManifest.xml">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
             <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
             <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+            <uses-permission android:name="android.permission.BLUETOOTH" />
+            <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
             <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
             <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
         </config-file>

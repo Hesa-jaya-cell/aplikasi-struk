@@ -1,21 +1,23 @@
 {
   "name": "com.mandiri.strukbt",
-  "displayName": "StrukKu Pro",
-  "version": "1.2.0",
-  "description": "Aplikasi Cetak Struk Thermal EDC & OCR Otomatis",
+  "displayName": "TRF BT Pro",
+  "version": "2.0.0",
+  "description": "Aplikasi Cetak Struk Thermal EDC, PLN, Tagihan & OCR Otomatis",
   "main": "index.html",
   "dependencies": {
     "cordova-plugin-bluetooth-serial": "^0.4.7",
     "cordova-plugin-android-permissions": "^1.1.5",
     "cordova-plugin-file": "^8.1.0",
-    "com-darryncampbell-cordova-plugin-intent": "^2.0.0"
+    "com-darryncampbell-cordova-plugin-intent": "^2.0.0",
+    "cordova-plugin-x-socialsharing": "^6.0.4"
   },
   "cordova": {
     "plugins": {
       "cordova-plugin-bluetooth-serial": {},
       "cordova-plugin-android-permissions": {},
       "cordova-plugin-file": {},
-      "com-darryncampbell-cordova-plugin-intent": {}
+      "com-darryncampbell-cordova-plugin-intent": {},
+      "cordova-plugin-x-socialsharing": {}
     },
     "platforms": [
       "android"
