@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StrukKu BT</title>
+  <script src="cordova.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .status-badge {
+      font-size: 11px; padding: 4px 10px; border-radius: 20px;
+      background: rgba(255,255,255,0.2); cursor: pointer;
+    }
+    .status-connected { background: #16a34a !important; }
+    .container { padding: 14px; max-width: 540px; margin: auto; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: #e2e8f0; padding: 5px; border-radius: 10px; margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: none; background: transparent; padding: 9px 4px; border-radius: 7px;
+      font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 14px;
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; margin-bottom: 12px; background: #fff;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-outline { background: #fff; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-danger { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 12px; width: auto; }
+    .receipt-box {
+      background: #fffdf7; border: 1px dashed #94a3b8; padding: 14px;
+      font-family: "Courier New", Courier, monospace; font-size: 12px;
+      white-space: pre-wrap; line-height: 1.35; overflow-x: auto; color: #000;
+    }
+    .printer-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+    }
+    .item-row { display: grid; grid-template-columns: 2fr 1fr 1.2fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .item-row input { margin-bottom: 0; padding: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="headerTitle">STRUKKU POS</h1>
+  <span id="btStatus" class="status-badge" onclick="switchTab('printer')">Printer: Belum Terhubung</span>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('pln')">Token PLN</button>
+    <button class="tab-btn" onclick="switchTab('ppob')">Tagihan</button>
+    <button class="tab-btn" onclick="switchTab('kasir')">Nota Kasir</button>
+    <button class="tab-btn" onclick="switchTab('setting')">Pengaturan</button>
+  </div>
+
+  <!-- TAB 1: TOKEN PLN -->
+  <div id="sec-pln" class="section active">
+    <div class="card">
+      <div class="row-2">
+        <div>
+          <label>No. Meter</label>
+          <input type="text" id="pln_meter" placeholder="Contoh: 14235678901" />
+        </div>
+        <div>
+          <label>ID Pelanggan</label>
+          <input type="text" id="pln_idpel" placeholder="Contoh: 538712345678" />
+        </div>
+      </div>
+      <label>Nama Pelanggan</label>
+      <input type="text" id="pln_nama" placeholder="Contoh: BUDI SANTOSO" />
+      <div class="row-2">
+        <div>
+          <label>Tarif / Daya</label>
+          <input type="text" id="pln_daya" value="R1 / 900 VA" />
+        </div>
+        <div>
+          <label>Jumlah kWh</label>
+          <input type="text" id="pln_kwh" placeholder="Contoh: 35,4" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label>Nominal Token (Rp)</label>
+          <input type="number" id="pln_nominal" value="50000" />
+        </div>
+        <div>
+          <label>Biaya Admin (Rp)</label>
+          <input type="number" id="pln_admin" value="3000" />
+        </div>
+      </div>
+      <label>20 Digit Nomor Token</label>
+      <input type="text" id="pln_token" placeholder="Contoh: 12345678901234567890" maxlength="25" />
+      <button class="btn btn-primary" onclick="generatePLN()">Buat Pratinjau Struk PLN</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: TAGIHAN PPOB -->
+  <div id="sec-ppob" class="section">
+    <div class="card">
+      <label>Jenis Tagihan</label>
+      <select id="ppob_jenis">
+        <option value="TAGIHAN LISTRIK PLN">Tagihan Listrik PLN</option>
+        <option value="TAGIHAN PDAM">Tagihan Air PDAM</option>
+        <option value="BPJS KESEHATAN">BPJS Kesehatan</option>
+        <option value="INTERNET / WIFI">Internet / WiFi</option>
+        <option value="CICILAN / MULTIFINANCE">Cicilan / Angsuran</option>
+        <option value="TOP UP E-WALLET / PULSA">Top Up E-Wallet / Pulsa</option>
+      </select>
+      <div class="row-2">
+        <div>
+          <label>ID Pelanggan / Nomor</label>
+          <input type="text" id="ppob_id" placeholder="Nomor Pelanggan" />
+        </div>
+        <div>
+          <label>Periode / Bulan</label>
+          <input type="text" id="ppob_periode" placeholder="Contoh: DES 2026" />
+        </div>
+      </div>
+      <label>Nama Pelanggan</label>
+      <input type="text" id="ppob_nama" placeholder="Nama Pelanggan" />
+      <div class="row-2">
+        <div>
+          <label>Tagihan Pokok (Rp)</label>
+          <input type="number" id="ppob_tagihan" value="100000" />
+        </div>
+        <div>
+          <label>Biaya Admin (Rp)</label>
+          <input type="number" id="ppob_admin" value="2500" />
+        </div>
+      </div>
+      <label>Keterangan Tambahan (Opsional)</label>
+      <input type="text" id="ppob_ket" placeholder="Misal: Stand Meter 1020 - 1055" />
+      <button class="btn btn-primary" onclick="generatePPOB()">Buat Pratinjau Tagihan</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: NOTA KASIR BEBAS -->
+  <div id="sec-kasir" class="section">
+    <div class="card">
+      <label>Nama Pembeli (Opsional)</label>
+      <input type="text" id="kasir_pembeli" placeholder="Pelanggan Umum" />
+      <label>Daftar Barang / Jasa</label>
+      <div id="kasir-items"></div>
+      <button class="btn btn-outline" onclick="addKasirItem()" style="margin-bottom:12px;">+ Tambah Baris Item</button>
+      <div class="row-2">
+        <div>
+          <label>Uang Tunai Dibayar (Rp)</label>
+          <input type="number" id="kasir_bayar" placeholder="0" />
+        </div>
+        <div>
+          <label>Catatan Nota</label>
+          <input type="text" id="kasir_catatan" placeholder="Lunas" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="generateKasir()">Buat Pratinjau Nota</button>
+    </div>
+  </div>
+
+  <!-- TAB 4: PENGATURAN & PRINTER -->
+  <div id="sec-setting" class="section">
+    <div class="card">
+      <h3 style="margin-top:0; font-size:15px;">Koneksi Printer Thermal Bluetooth</h3>
+      <p style="font-size:12px; color:var(--muted); margin-top:0;">
+        Pastikan printer sudah di-pairing terlebih dahulu di Pengaturan Bluetooth HP Anda.
+      </p>
+      <button class="btn btn-outline" onclick="scanPairedPrinters()">Cari Printer Terpasang (Paired)</button>
+      <div id="printerList" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0; font-size:15px;">Identitas Toko & Ukuran Kertas</h3>
+      <label>Nama Konter / Toko</label>
+      <input type="text" id="cfg_nama" value="STRUKKU POS" />
+      <label>Alamat / No. HP Toko</label>
+      <input type="text" id="cfg_alamat" value="Jl. Raya Utama No. 1 - WA: 08123456789" />
+      <label>Pesan Bawah (Footer Struk)</label>
+      <textarea id="cfg_footer" rows="2">Terima kasih atas kunjungan Anda. Simpan struk ini sebagai bukti pembayaran yang sah.</textarea>
+      <label>Ukuran Kertas Thermal</label>
+      <select id="cfg_lebar">
+        <option value="32">58mm (32 Karakter per baris)</option>
+        <option value="48">80mm (48 Karakter per baris)</option>
+      </select>
+      <button class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan</button>
+    </div>
+  </div>
+
+  <!-- AREA PRATINJAU & CETAK -->
+  <div id="previewCard" class="card" style="display:none;">
+    <h3 style="margin-top:0; font-size:15px;">Pratinjau Struk</h3>
+    <div id="receiptPreview" class="receipt-box"></div>
+    <div class="row-2" style="margin-top:12px;">
+      <button class="btn btn-outline" onclick="shareWhatsApp()">Kirim ke WA</button>
+      <button class="btn btn-primary" onclick="printThermal()">CETAK PRINTER</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentReceiptText = "";
+  let connectedMac = localStorage.getItem("bt_mac") || "";
+  let connectedName = localStorage.getItem("bt_name") || "";
+
+  document.addEventListener("deviceready", onDeviceReady, false);
+  window.onload = function() {
+    loadSettings();
+    addKasirItem("Voucher Data", 1, 25000);
+  };
+
+  function onDeviceReady() {
+    requestBtPermissions();
+    if (connectedMac) {
+      connectPrinter(connectedMac, connectedName, true);
+    }
+  }
+
+  function requestBtPermissions() {
+    if (!window.cordova || !cordova.plugins || !cordova.plugins.permissions) return;
+    const perms = cordova.plugins.permissions;
+    const list = [
+      perms.BLUETOOTH_CONNECT,
+      perms.BLUETOOTH_SCAN,
+      perms.ACCESS_FINE_LOCATION
+    ];
+    perms.requestPermissions(list, function(){}, function(){});
+  }
+
+  function switchTab(tab) {
+    if (tab === 'printer') tab = 'setting';
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      const keys = ['pln', 'ppob', 'kasir', 'setting'];
+      b.classList.toggle('active', keys[i] === tab);
+    });
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    if (tab === 'setting') scanPairedPrinters();
+  }
+
+  function loadSettings() {
+    document.getElementById('cfg_nama').value = localStorage.getItem('cfg_nama') || 'STRUKKU POS';
+    document.getElementById('cfg_alamat').value = localStorage.getItem('cfg_alamat') || 'Layanan Pembayaran & Kasir';
+    document.getElementById('cfg_footer').value = localStorage.getItem('cfg_footer') || 'Terima kasih atas kepercayaan Anda.\nStruk ini adalah bukti pembayaran sah.';
+    document.getElementById('cfg_lebar').value = localStorage.getItem('cfg_lebar') || '32';
+    document.getElementById('headerTitle').innerText = document.getElementById('cfg_nama').value;
+  }
+
+  function saveSettings() {
+    localStorage.setItem('cfg_nama', document.getElementById('cfg_nama').value.trim());
+    localStorage.setItem('cfg_alamat', document.getElementById('cfg_alamat').value.trim());
+    localStorage.setItem('cfg_footer', document.getElementById('cfg_footer').value.trim());
+    localStorage.setItem('cfg_lebar', document.getElementById('cfg_lebar').value);
+    loadSettings();
+    alert('Pengaturan toko berhasil disimpan!');
+  }
+
+  // --- HELPER PEMFORMAT STRUK ---
+  function getWidth() {
+    return parseInt(localStorage.getItem('cfg_lebar') || '32', 10);
+  }
+  function rp(num) {
+    return 'Rp ' + (parseInt(num || 0, 10)).toLocaleString('id-ID');
+  }
+  function lineDash() {
+    return '-'.repeat(getWidth()) + '\n';
+  }
+  function centerText(str) {
+    const w = getWidth();
+    const lines = str.split('\n');
+    return lines.map(l => {
+      l = l.trim();
+      if (l.length >= w) return l;
+      const pad = Math.floor((w - l.length) / 2);
+      return ' '.repeat(pad) + l;
+    }).join('\n') + '\n';
+  }
+  function rowKV(k, v) {
+    const w = getWidth();
+    k = String(k);
+    v = String(v);
+    const space = w - k.length - v.length;
+    if (space >= 1) return k + ' '.repeat(space) + v + '\n';
+    return k + '\n' + ' '.repeat(Math.max(0, w - v.length)) + v + '\n';
+  }
+  function getHeader() {
+    const nama = (localStorage.getItem('cfg_nama') || 'STRUKKU POS').toUpperCase();
+    const alamat = localStorage.getItem('cfg_alamat') || '';
+    const now = new Date();
+    const tgl = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+    let out = centerText(nama);
+    if (alamat) out += centerText(alamat);
+    out += lineDash();
+    out += rowKV('Waktu', tgl);
+    out += rowKV('No.Ref', 'TRX' + now.getTime().toString().slice(-8));
+    out += lineDash();
+    return out;
+  }
+  function getFooter() {
+    const footer = localStorage.getItem('cfg_footer') || '';
+    return lineDash() + centerText(footer) + '\n\n';
+  }
+  function formatToken20(raw) {
+    const clean = raw.replace(/\D/g, '');
+    return clean.match(/.{1,4}/g)?.join('-') || raw;
+  }
+
+  function showPreview(text) {
+    currentReceiptText = text;
+    document.getElementById('receiptPreview').innerText = text;
+    const card = document.getElementById('previewCard');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // --- GENERATOR STRUK ---
+  function generatePLN() {
+    const meter = document.getElementById('pln_meter').value.trim();
+    const idpel = document.getElementById('pln_idpel').value.trim();
+    const nama = document.getElementById('pln_nama').value.trim().toUpperCase();
+    const daya = document.getElementById('pln_daya').value.trim();
+    const kwh = document.getElementById('pln_kwh').value.trim();
+    const nom = parseInt(document.getElementById('pln_nominal').value || 0, 10);
+    const adm = parseInt(document.getElementById('pln_admin').value || 0, 10);
+    const token = formatToken20(document.getElementById('pln_token').value.trim());
+
+    let s = getHeader();
+    s += centerText('STRUK PEMBELIAN TOKEN PLN');
+    s += lineDash();
+    if (meter) s += rowKV('No. Meter', meter);
+    if (idpel) s += rowKV('IDPEL', idpel);
+    s += rowKV('Nama', nama || '-');
+    s += rowKV('Tarif/Daya', daya);
+    if (kwh) s += rowKV('Jml kWh', kwh);
+    s += rowKV('Nominal', rp(nom));
+    s += rowKV('Admin', rp(adm));
+    s += lineDash();
+    s += rowKV('TOTAL BAYAR', rp(nom + adm));
+    s += lineDash();
+    s += centerText('STROOM / TOKEN:');
+    s += centerText(token || '0000-0000-0000-0000-0000');
+    s += getFooter();
+    showPreview(s);
+  }
+
+  function generatePPOB() {
+    const jenis = document.getElementById('ppob_jenis').value;
+    const id = document.getElementById('ppob_id').value.trim();
+    const periode = document.getElementById('ppob_periode').value.trim().toUpperCase();
+    const nama = document.getElementById('ppob_nama').value.trim().toUpperCase();
+    const tagihan = parseInt(document.getElementById('ppob_tagihan').value || 0, 10);
+    const adm = parseInt(document.getElementById('ppob_admin').value || 0, 10);
+    const ket = document.getElementById('ppob_ket').value.trim();
+
+    let s = getHeader();
+    s += centerText('BUKTI PEMBAYARAN ' + jenis);
+    s += lineDash();
+    s += rowKV('ID Pel', id || '-');
+    s += rowKV('Nama', nama || '-');
+    if (periode) s += rowKV('Periode', periode);
+    if (ket) s += rowKV('Ket', ket);
+    s += rowKV('Tagihan', rp(tagihan));
+    s += rowKV('Admin', rp(adm));
+    s += lineDash();
+    s += rowKV('TOTAL BAYAR', rp(tagihan + adm));
+    s += getFooter();
+    showPreview(s);
+  }
+
+  function addKasirItem(nama = '', qty = 1, harga = '') {
+    const container = document.getElementById('kasir-items');
+    const div = document.createElement('div');
+    div.className = 'item-row';
+    div.innerHTML = `
+      <input type="text" placeholder="Nama Item" value="${nama}" class="k-nama" />
+      <input type="number" placeholder="Qty" value="${qty}" class="k-qty" />
+      <input type="number" placeholder="Harga" value="${harga}" class="k-harga" />
+      <button class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function generateKasir() {
+    const pembeli = document.getElementById('kasir_pembeli').value.trim();
+    const bayar = parseInt(document.getElementById('kasir_bayar').value || 0, 10);
+    const catatan = document.getElementById('kasir_catatan').value.trim();
+    const rows = document.querySelectorAll('#kasir-items .item-row');
+
+    let s = getHeader();
+    s += centerText('NOTA PEMBAYARAN');
+    if (pembeli) s += rowKV('Pelanggan', pembeli);
+    s += lineDash();
+
+    let total = 0;
+    rows.forEach(r => {
+      const nama = r.querySelector('.k-nama').value.trim();
+      const qty = parseInt(r.querySelector('.k-qty').value || 0, 10);
+      const harga = parseInt(r.querySelector('.k-harga').value || 0, 10);
+      if (nama && qty > 0) {
+        const sub = qty * harga;
+        total += sub;
+        s += nama + '\n';
+        s += rowKV(`  ${qty} x ${harga.toLocaleString('id-ID')}`, rp(sub));
+      }
+    });
+
+    s += lineDash();
+    s += rowKV('TOTAL', rp(total));
+    if (bayar > 0) {
+      s += rowKV('TUNAI', rp(bayar));
+      s += rowKV('KEMBALI', rp(Math.max(0, bayar - total)));
+    }
+    if (catatan) s += rowKV('Catatan', catatan);
+    s += getFooter();
+    showPreview(s);
+  }
+
+  function shareWhatsApp() {
+    if (!currentReceiptText) return;
+    const encoded = encodeURIComponent("```\n" + currentReceiptText + "\n```");
+    window.open("https://wa.me/?text=" + encoded, "_system");
+  }
+
+  // --- BLUETOOTH THERMAL ---
+  function scanPairedPrinters() {
+    const listDiv = document.getElementById('printerList');
+    if (!window.bluetoothSerial) {
+      listDiv.innerHTML = '<small style="color:#dc2626;">Plugin Bluetooth hanya aktif saat dijalankan sebagai APK di HP Android.</small>';
+      return;
+    }
+    listDiv.innerHTML = '<small>Memuat daftar printer...</small>';
+    bluetoothSerial.list(function(devices) {
+      if (!devices || devices.length === 0) {
+        listDiv.innerHTML = '<small>Tidak ada perangkat ter-pairing. Silakan pairing printer di pengaturan Bluetooth HP.</small>';
+        return;
+      }
+      listDiv.innerHTML = '';
+      devices.forEach(dev => {
+        const mac = dev.address || dev.id;
+        const name = dev.name || 'Printer Bluetooth';
+        const div = document.createElement('div');
+        div.className = 'printer-item';
+        div.innerHTML = `
+          <div>
+            <strong>${name}</strong><br/>
+            <small style="color:var(--muted);">${mac}</small>
+          </div>
+          <button class="btn btn-primary" style="width:auto; padding:8px 12px;" onclick="connectPrinter('${mac}', '${name.replace(/'/g, "")}', false)">Hubungkan</button>
+        `;
+        listDiv.appendChild(div);
+      });
+    }, function(err) {
+      listDiv.innerHTML = '<small style="color:#dc2626;">Gagal membaca Bluetooth: ' + err + '</small>';
+    });
+  }
+
+  function connectPrinter(mac, name, silent) {
+    if (!window.bluetoothSerial) return;
+    const badge = document.getElementById('btStatus');
+    badge.innerText = 'Menghubungkan...';
+    bluetoothSerial.connect(mac, function() {
+      connectedMac = mac;
+      connectedName = name;
+      localStorage.setItem('bt_mac', mac);
+      localStorage.setItem('bt_name', name);
+      badge.innerText = 'Terhubung: ' + name;
+      badge.classList.add('status-connected');
+      if (!silent) alert('Berhasil terhubung ke ' + name);
+    }, function(err) {
+      badge.innerText = 'Printer: Terputus';
+      badge.classList.remove('status-connected');
+      if (!silent) alert('Gagal terhubung ke printer. Pastikan printer menyala.');
+    });
+  }
+
+  function printThermal() {
+    if (!currentReceiptText) return alert('Buat pratinjau struk terlebih dahulu.');
+    if (!window.bluetoothSerial) return alert('Fitur cetak hanya berfungsi di aplikasi Android.');
+
+    bluetoothSerial.isConnected(function() {
+      sendEscPosData();
+    }, function() {
+      if (connectedMac) {
+        bluetoothSerial.connect(connectedMac, sendEscPosData, function() {
+          alert('Printer belum terhubung. Silakan pilih printer di tab Pengaturan.');
+          switchTab('setting');
+        });
+      } else {
+        alert('Pilih printer Bluetooth terlebih dahulu di tab Pengaturan.');
+        switchTab('setting');
+      }
+    });
+  }
+
+  function sendEscPosData() {
+    // Perintah ESC/POS: Reset printer (\x1B\x40) + Teks Struk + Feed 3 baris
+    const payload = '\x1B\x40' + currentReceiptText + '\n\n\n';
+    bluetoothSerial.write(payload, function() {
+      alert('Struk berhasil dicetak!');
+    }, function(err) {
+      alert('Gagal mengirim data ke printer: ' + err);
+    });
+  }
+</script>
+</body>
+</html>
