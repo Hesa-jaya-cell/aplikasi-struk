@@ -1,18 +1,20 @@
 {
   "name": "com.mandiri.strukbt",
-  "displayName": "StrukKu BT",
-  "version": "1.1.0",
-  "description": "Aplikasi Cetak Struk Thermal Bluetooth Offline + OCR",
+  "displayName": "StrukKu Pro",
+  "version": "1.2.0",
+  "description": "Aplikasi Cetak Struk Thermal EDC & OCR Otomatis",
   "main": "index.html",
   "dependencies": {
     "cordova-plugin-bluetooth-serial": "^0.4.7",
     "cordova-plugin-android-permissions": "^1.1.5",
+    "cordova-plugin-file": "^8.1.0",
     "com-darryncampbell-cordova-plugin-intent": "^2.0.0"
   },
   "cordova": {
     "plugins": {
       "cordova-plugin-bluetooth-serial": {},
       "cordova-plugin-android-permissions": {},
+      "cordova-plugin-file": {},
       "com-darryncampbell-cordova-plugin-intent": {}
     },
     "platforms": [
